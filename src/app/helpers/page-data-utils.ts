@@ -1,5 +1,6 @@
 import React from 'react';
 import * as BookTitles from '~/models/book-titles';
+import retry from './retry';
 import urlFromSlug from './url-from-slug';
 
 type TypeAndValue = {
@@ -91,8 +92,11 @@ export async function fetchFromCMS(slug: string, preserveWrapping = false) {
     const apiUrl = await getUrlFor(slug);
     let data;
 
+    // A network failure is retried, like cmsFetch does. That also keeps a
+    // request that the browser aborts at page unload from being reported:
+    // the retry timer never fires on a page that has gone.
     try {
-        data = await fetch(apiUrl).then((response) => {
+        data = await retry(() => fetch(apiUrl)).then((response) => {
             if (response.status === 404) {
                 return {error: new Error('page not found')};
             }
