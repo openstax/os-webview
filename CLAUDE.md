@@ -107,6 +107,11 @@ Main routes in `router.tsx`:
 - Tests live in `test/src/` mirroring `src/app/` structure
 - Test data fixtures in `test/src/data/`
 - Test helpers in `test/helpers/` (fetch mocker, localStorage mock, etc.)
+- `fetch` in tests is answered from the ordered route table in `test/helpers/fetch-routes.js`: each entry is
+  `{match, payload}` (a substring or a RegExp), and the first match wins, so list specific routes first.
+  A test overrides one route for itself with `mockRoute(match, payload)` from `test/helpers/fetch-mocker.js`;
+  overrides reset after every test. A request that matches no route fails the test and names the URL.
+  Add a route to the table only when many tests share the data; otherwise use `mockRoute` in the test.
 - `test/setupFile.js` sets up global mocks (localStorage, requestAnimationFrame, ReactModal, etc.)
 - Heavy use of `jest.spyOn` to mock imported modules and `usePageData` for CMS data
 

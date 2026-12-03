@@ -141,6 +141,9 @@
         "setupFiles": [
             "<rootDir>/test/setupFile.js"
         ],
+        "setupFilesAfterEnv": [
+            "<rootDir>/test/setupAfterEnv.js"
+        ],
         "maxWorkers": "60%",
         "modulePathIgnorePatterns": [
             "package.json"
