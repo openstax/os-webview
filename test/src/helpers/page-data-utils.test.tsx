@@ -1,6 +1,7 @@
 import React from 'react';
 import {act, render, screen} from '@testing-library/preact';
 import * as BookTitles from '~/models/book-titles';
+import * as Retry from '~/helpers/retry';
 import {
     fetchFromCMS,
     getUrlFor,
@@ -9,8 +10,11 @@ import {
 } from '~/helpers/page-data-utils';
 
 const mockFetch = jest.fn();
+const realRetry = Retry.default;
 
 global.fetch = mockFetch;
+// The real retry, without the wait between attempts
+jest.spyOn(Retry, 'default').mockImplementation((fn) => realRetry(fn, 3, 0));
 
 /* eslint-disable max-nested-callbacks */
 describe('page-data-utils', () => {
@@ -28,15 +32,29 @@ describe('page-data-utils', () => {
             const saveWarn = console.warn;
 
             console.warn = jest.fn();
-            mockFetch.mockImplementation(() => {
-                throw new TypeError('Load failed');
-            });
+            mockFetch.mockClear();
+            mockFetch.mockImplementation(() => Promise.reject(new TypeError('Load failed')));
             expect(await fetchFromCMS('whatever')).toEqual({
-                error: new Error('Failed to fetch whatever: TypeError: Load failed'),
+                error: new Error(
+                    'Failed to fetch whatever: Error: Maximum retries exceeded: TypeError: Load failed'
+                ),
                 slug: 'whatever'
             });
+            expect(mockFetch).toHaveBeenCalledTimes(3);
             expect(console.warn).toHaveBeenCalled();
             console.warn = saveWarn;
+        });
+        it('recovers when a retry succeeds', async () => {
+            mockFetch
+                .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+                .mockResolvedValueOnce({
+                    status: 200,
+                    json: () => Promise.resolve({title: 'a page'})
+                });
+            expect(await fetchFromCMS('whatever')).toEqual({
+                title: 'a page',
+                slug: 'whatever'
+            });
         });
     });
     describe('getUrlFor', () => {
