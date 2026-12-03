@@ -1,0 +1,102 @@
+import adoptionFormData from '../src/data/adoption-form';
+import allBooksData from '../src/data/all-books.json';
+import amazonBlurb from '../src/data/amazon-blurb';
+import algebraData from '../src/data/details-college-algebra';
+import biologyData from '../src/data/details-biology-2e';
+import blogArticleData from '../src/data/blog-article';
+import blogCollection from '../src/data/blogcollection';
+import blogMoreStories from '../src/data/blog-more';
+import blogPinned from '../src/data/blog-pinned';
+import booksData from '../src/data/books';
+import booksForAnalyticsData from '../src/data/books-for-analytics';
+import bookTitleData from '../src/data/book-titles';
+import buyprintData from '../src/data/buyprint';
+import chemistryData from '../src/data/chemistry-atoms-first.json';
+import donationLinksData from '../src/data/donation-links';
+import donationPopupData from '../src/data/donation-popup';
+import errataData from '../src/data/errata';
+import errataBookData from '../src/data/errata-book';
+import errata7199 from '../src/data/errata-7199';
+import errataSummary from '../src/data/errata-summary';
+import errataResources from '../src/data/errata-resources';
+import flags from '../src/data/flags';
+import footerData from '../src/data/footer';
+import formHeadings from '../src/data/form-headings';
+import globalReachData from '../src/data/global-reach';
+import institutionalPartnershipData from '../src/data/institutional-partnership.json';
+import kineticData from '../src/data/kinetic';
+import newSubjectsData from '../src/data/new-subjects';
+import openstaxHomepageData from '../src/data/openstax-homepage';
+import osNewsData from '../src/data/openstax-news-detail';
+import pageData from '../src/data/partners';
+import polishData from '../src/data/details-polish';
+import renewalData from '../src/data/renewal';
+import resourcesData from '../src/data/resources';
+import rolesData from '../src/data/roles';
+import salesforceData from '../src/data/salesforce';
+import salesforcePartnerData from '../src/data/salesforce-partners';
+import sfapiSchools from '../src/data/sfapi-schools';
+import searchCollection from '../src/data/search-collection';
+import searchSubject from '../src/data/search-subject';
+import subjectData from '../src/data/subject-categories';
+import subjectPageData from '../src/data/subject-page';
+import teamData from '../src/data/team';
+import userData from '../src/data/user';
+import archiveData from '../src/data/archive';
+
+/**
+ * Responses for fetch in tests. The first route whose match fits the URL wins, so list
+ * specific routes before general ones. A string match is a substring; a RegExp is tested.
+ */
+export const routes = [
+    {match: /pages\/adoption-form/, payload: adoptionFormData},
+    {match: /snippets\/amazonbookblurb\/$/, payload: amazonBlurb},
+    {match: /book_subjects/, payload: allBooksData},
+    {match: /pages\/partners/, payload: pageData},
+    {match: 'blogcollection', payload: blogCollection},
+    {match: /pin_to_top=false/, payload: blogMoreStories},
+    {match: /pin_to_top=true/, payload: blogPinned},
+    {match: /pages\/93\/\?format=json$/, payload: chemistryData},
+    {match: 'donation-links', payload: donationLinksData},
+    {match: 'donation-popup', payload: donationPopupData},
+    {match: /pages\/errata\//, payload: errataData},
+    {match: /errata\/\?book_title/, payload: errataBookData},
+    {match: /errata[?/]7199/, payload: errata7199},
+    {match: /errata-fields\?field/, payload: errataResources},
+    {match: /^https:\/\/cms-dev\.openstax\.org\/apps\/cms\/api\/pages\/errata\?format=json$/, payload: errataSummary},
+    {match: '/flags', payload: flags},
+    {match: /api\/footer/, payload: footerData},
+    {match: /form-headings/, payload: formHeadings},
+    {match: /donations\/sitebanner\/$/, payload: []},
+    {match: '/global-reach/', payload: globalReachData},
+    {match: /openstax-homepage/, payload: openstaxHomepageData},
+    {match: /pages\/institutional-partners/, payload: institutionalPartnershipData},
+    {match: /kinetic\/$/, payload: kineticData},
+    {match: /snippets\/subjects/, payload: subjectData},
+    {match: 'pages/subjects', payload: subjectPageData},
+    {match: 'new-subjects', payload: newSubjectsData},
+    {match: /v2\/pages\/(39|81)/, payload: algebraData},
+    {match: /v2\/pages\/207/, payload: biologyData},
+    {match: /fizyka/, payload: polishData},
+    {match: /pages\/\?type=books\.Book&fields=title,id,book_state,promote_snippet&limit=250$/, payload: bookTitleData},
+    {match: /openstax-news/, payload: osNewsData},
+    {match: '/oxmenus/', payload: []},
+    {match: /blog-article/, payload: blogArticleData},
+    {match: /pages\/team/, payload: teamData},
+    {match: /book_student_resources/, payload: booksForAnalyticsData},
+    {match: 'renewal?account_uuid', payload: renewalData},
+    {match: /errata-fields\/\?field=resources$/, payload: resourcesData},
+    {match: /snippets\/roles/, payload: rolesData},
+    {match: /api\/v1\/schools/, payload: sfapiSchools},
+    {match: /api\/user/, payload: userData},
+    {match: /archive\.cnx/, payload: archiveData},
+    {match: /api\/books/, payload: booksData},
+    {match: 'buyprint', payload: buyprintData},
+    {match: /salesforce\/forms/, payload: salesforceData},
+    {match: /salesforce\/partners/, payload: salesforcePartnerData},
+    {match: '/search/?collection=', payload: searchCollection},
+    {match: '/search/?subjects=', payload: searchSubject},
+    {match: /api\/v1\/impact\/books/, payload: {books: []}},
+    {match: '/api/images/', payload: {}},
+    {match: 'give-today', payload: {}}
+];
