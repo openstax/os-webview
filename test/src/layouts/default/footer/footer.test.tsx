@@ -3,6 +3,7 @@ import {render, screen, waitFor} from '@testing-library/preact';
 import '@testing-library/jest-dom';
 import * as UPD from '~/helpers/use-page-data';
 import * as PDU from '~/helpers/page-data-utils';
+import * as Sentry from '@sentry/react';
 import FooterLoader from '~/layouts/default/footer/footer';
 import MemoryRouter from '../../../../helpers/future-memory-router';
 import footerMenus from '../../../data/footer-menus';
@@ -146,6 +147,47 @@ describe('Footer', () => {
             'href',
             'http://www.rice.edu'
         );
+    });
+
+    it('reports the failure reason to Sentry when the columns request fails', () => {
+        const captureMessage = jest.spyOn(Sentry, 'captureMessage');
+
+        mockUseDataFromSlug.mockReturnValue({
+            error: new Error('Failed to fetch oxmenus/?placement=footer: Error: Maximum retries exceeded'),
+            slug: 'oxmenus/?placement=footer'
+        });
+        renderFooter();
+
+        expect(captureMessage).toHaveBeenCalledWith(
+            'Footer columns request failed; using fallback links',
+            {
+                extra: {
+                    slug: 'oxmenus/?placement=footer',
+                    reason: 'Failed to fetch oxmenus/?placement=footer: Error: Maximum retries exceeded'
+                }
+            }
+        );
+    });
+
+    it('reports a rejected columns request to Sentry', () => {
+        const captureMessage = jest.spyOn(Sentry, 'captureMessage');
+
+        mockUseDataFromSlug.mockReturnValue(null);
+        renderFooter();
+
+        expect(captureMessage).toHaveBeenCalledWith(
+            'Footer columns request failed; using fallback links',
+            {extra: {slug: 'oxmenus/?placement=footer', reason: 'request rejected'}}
+        );
+        expect(screen.getByRole('link', {name: 'Privacy Notice'})).toHaveAttribute('href', '/privacy');
+    });
+
+    it('does not report to Sentry when the columns load', () => {
+        const captureMessage = jest.spyOn(Sentry, 'captureMessage');
+
+        renderFooter();
+
+        expect(captureMessage).not.toHaveBeenCalled();
     });
 
     it('shows no columns while the request is still loading', () => {
