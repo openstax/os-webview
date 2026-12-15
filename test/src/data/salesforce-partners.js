@@ -2,11 +2,6 @@
 export default [
     {
         id: 1936,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4Tf5EAE',
         partner_name: 'Achieve Read & Practice',
         partner_logo: null,
         image_1: null,
@@ -18,7 +13,6 @@ export default [
         video_2: null,
         partner_list_label: null,
         visible_on_website: true,
-        lead_sharing: true,
         partner_type: 'Adaptive Courseware',
         rich_description:
             '<p>Achieve Read &amp; Practice is easy for students and instructors to use. Instructors pick the chapters to assign that they want the students to read and comprehend. Students then read the e-book and answer some adaptive quiz questions. If the student does well on a topic, then that student is all set. If there are topics where the student struggles, they are encouraged to re-read the material and answer a few short quiz questions and re-assess themselves. Instructors can see all this work in the gradebook, noting which students are struggling or which topics are confusing. This information can then be used to change class discussion or to reach out to particular students to provide further assistance.</p>',
@@ -30,7 +24,6 @@ export default [
         books: 'Psychology',
         landing_page:
             'https://www.macmillanlearning.com/college/us/digital/achieve/read-and-practice',
-        partner_sf_account_id: '0010B00001oqjEBQAY',
         affordability_cost: '$26-$40',
         affordability_institutional: true,
         adaptivity_breadth_and_depth: true,
@@ -58,18 +51,10 @@ export default [
         accessibility_VPAT: true,
         instructional_level_higher_ed: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0010B00001oqjEBQAY',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 1955,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4TghEAE',
         partner_name: 'Cognella Active Learning',
         partner_logo: null,
         image_1: null,
@@ -81,7 +66,6 @@ export default [
         video_2: null,
         partner_list_label: null,
         visible_on_website: true,
-        lead_sharing: true,
         partner_type: 'Online homework',
         rich_description:
             '<p><span style="color: rgb(62, 62, 60);">Cognella® is redefining academic publishing by creating teacher-driven, student-centric higher education course materials in print and digital formats under three imprints: </span><a href="http://cognella.com/academic-publishing" target="_blank" style="background-color: rgb(255, 255, 255);">Cognella® Academic Publishing</a><span style="color: rgb(62, 62, 60);">, </span><a href="http://cognella.com/custom" target="_blank" style="background-color: rgb(255, 255, 255);">Cognella® Custom</a><span style="color: rgb(62, 62, 60);">, and </span><a href="http://cognella.com/active" target="_blank" style="background-color: rgb(255, 255, 255);">Cognella® Active Learning</a><span style="color: rgb(62, 62, 60);">. Cognella enables professors to publish materials that align with specific courses and learning objectives. This unique approach has made Cognella a trusted source for more than 2,000 instructors and 175,000 students annually at over 800 colleges and universities across the United States and Canada. Cognella also publishes engaging nonfiction titles as Cognella® Press. Cognella is a privately held company located in San Diego, California.</span></p>',
@@ -94,7 +78,6 @@ export default [
         landing_page:
             'https://library.cognella.com/index.php?uuid=724400dd-0eb7-46fd-bf34-ab3b393eabb8&name=OpenStax&path=Library+Home&featured_collection=',
         integrated: true,
-        partner_sf_account_id: '0014P00002bqRvrQAE',
         affordability_cost: '$11-$25',
         affordability_institutional: true,
         adaptivity_instructor_control: true,
@@ -152,18 +135,10 @@ export default [
         accessibility_universal_design: true,
         instructional_level_higher_ed: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0014P00002bqRvrQAE',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 1972,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4UIlEAM',
         partner_name: 'Carolina Distance Learning',
         partner_logo: null,
         image_1: null,
@@ -175,7 +150,6 @@ export default [
         video_2: null,
         partner_list_label: null,
         visible_on_website: true,
-        lead_sharing: true,
         partner_type: 'Labs and Lab Manuals',
         rich_description:
             '<p>Founded in 1927, Carolina Biological Supply Company is a leader in providing educators with science materials and support worldwide. Our business line, Carolina Distance Learning, offers more than 150 hands-on lab investigations for distance education at the college level. Disciplines include allied health, chemistry, biology, human biology, microbiology, physics, environmental science, and anatomy and physiology.</p><p><br></p><p>The investigations offer both economic value and depth of content, creating at-home lab experiences on par with campus experiences. Kits can be designed to meet a specific budget, and students pay only for the investigations they need. We test each investigation for safety and reliability in the home setting.</p><p><br></p><p>Our distance learning specialists support customers before, during, and after purchase, helping them to match investigations to syllabi and launch their courses quickly. Visit Carolina.com/distancelearning to see kit descriptions and previews of lab manuals, request a sample kit, talk to a specialist, and design a course.</p><p><br></p><p>Parent Organization: <a href="https://openstax.lightning.force.com/lightning/r/0016f00002dfcvCAAQ/view" target="_blank" style="background-color: rgb(255, 255, 255);">Carolina Biological Supply Company</a></p><p><br></p><p><a href="https://www.carolinadistancelearning.com/" target="_blank" style="background-color: rgb(255, 255, 255);">Visit our website</a></p><p><br></p><p><a href="https://www.carolinadistancelearning.com/ion-dl-ready-to-ship-kits-3755K-4608XD.html?" target="_blank" style="background-color: rgb(255, 255, 255);">Ready To Ship Kits</a> Explore our Ready to Ship Kits</p><p><br></p><p><a href="https://www.carolinadistancelearning.com/customized-kits-perfect-for-open-source-textbooks-3755K-44611D.html?" target="_blank">Carolina Distance Learning® Customized Lab Kits: The Perfect Accompaniment for Open-Source Textbooks</a> Read an OER Case Study</p><p><br></p><p><a href="https://www.carolinadistancelearning.com/request-sample-3755K-4445BH.html" target="_blank">Request a Sample</a></p>',
@@ -186,7 +160,6 @@ export default [
         books: 'Microbiology;Biology;Concepts of Bio (non-majors)',
         landing_page: 'http://landing.carolina.com/distance-learning',
         integrated: true,
-        partner_sf_account_id: '001U000001V3plxIAB',
         affordability_cost: '>$40',
         adaptivity_adaptive_presentation: true,
         adaptivity_breadth_and_depth: true,
@@ -207,18 +180,10 @@ export default [
         online_teaching_teaching_labs: true,
         international: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '001U000001V3plxIAB',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 2084,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4TeHEAU',
         partner_name: 'RemNote',
         partner_logo: null,
         image_1: null,
@@ -237,21 +202,12 @@ export default [
         partner_website: null,
         books: null,
         landing_page: null,
-        partner_sf_account_id: '0016f00002ZEfgKAAT',
         affordability_cost: null,
         partnership_level: null,
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0016f00002ZEfgKAAT',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 2086,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4TeWEAU',
         partner_name: 'Clutch Prep',
         partner_logo: null,
         image_1: null,
@@ -270,21 +226,12 @@ export default [
         partner_website: null,
         books: null,
         landing_page: null,
-        partner_sf_account_id: '0016f00002hG9yUAAS',
         affordability_cost: null,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0016f00002hG9yUAAS',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 2087,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4TecEAE',
         partner_name: 'Revision.ai',
         partner_logo: null,
         image_1: null,
@@ -303,21 +250,12 @@ export default [
         partner_website: null,
         books: null,
         landing_page: null,
-        partner_sf_account_id: '0016f00002hG9yZAAS',
         affordability_cost: null,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0016f00002hG9yZAAS',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 1951,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4UH4EAM',
         partner_name: 'The Intro to Business Game',
         partner_logo: null,
         image_1: null,
@@ -329,7 +267,6 @@ export default [
         video_2: null,
         partner_list_label: null,
         visible_on_website: true,
-        lead_sharing: true,
         partner_type: 'Simulations',
         rich_description: null,
         partner_description: null,
@@ -339,7 +276,6 @@ export default [
         books: 'Management;Economics;Macro Econ;Introduction to Business;Organizational Behavior;Entrepreneurship;Managerial Accounting;Financial Accounting;College Success',
         landing_page:
             'https://www.marketgames.io/intro-to-business?utm_source=website&utm_medium=referral',
-        partner_sf_account_id: '0016f00002hG9w4AAC',
         affordability_cost: '$0-$10; $11-$25; $26-$40; >$40',
         affordability_institutional: true,
         adaptivity_adaptive_presentation: true,
@@ -385,18 +321,10 @@ export default [
         online_teaching_teaching_labs: true,
         international: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0016f00002hG9w4AAC',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 2151,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4UOjEAM',
         partner_name: 'Rice Online Learning',
         partner_logo: null,
         image_1: null,
@@ -417,22 +345,13 @@ export default [
         partner_website: null,
         books: 'Microbiology',
         landing_page: 'https://online.rice.edu/',
-        partner_sf_account_id: '0014P00002TgsliQAB',
         affordability_cost: null,
         instructional_level_higher_ed: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0014P00002TgsliQAB',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 2052,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4UPrEAM',
         partner_name: 'MyOpenMath',
         partner_logo: null,
         image_1: null,
@@ -444,7 +363,6 @@ export default [
         video_2: null,
         partner_list_label: null,
         visible_on_website: true,
-        lead_sharing: true,
         partner_type: null,
         rich_description:
             '<p><span style="font-size: 14px;">MyOpenMath is an online algorithmic homework system which can be used as a standalone learning platform or integrated via LTI with your LMS. There are starter courses aligned with OpenStax texts created and shared by faculty using the system, many of which also include book links, video playlists, etc. In addition, there are tens of thousands of other questions available created by users, organized by topic. The platform is open and flexible, so the courses, assignments, and questions can all be customized. Be aware that as a free service, MyOpenMath does not provide support services beyond video guides and community support forums.</span></p>',
@@ -455,22 +373,13 @@ export default [
         partner_website: 'https://www.myopenmath.com/',
         books: null,
         landing_page: 'https://www.myopenmath.com/',
-        partner_sf_account_id: '001U000001Wil8IIAR',
         affordability_cost: null,
         instructional_level_higher_ed: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '001U000001Wil8IIAR',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 2063,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000hx7RvEAI',
         partner_name: 'Science Interactive',
         partner_logo:
             'https://assets.openstax.org/oscms-dev/media/partner_logos/KUDU_logo_4K_PNG_Cropped_Trans.png',
@@ -489,7 +398,6 @@ export default [
         video_2: null,
         partner_list_label: null,
         visible_on_website: true,
-        lead_sharing: true,
         partner_type: 'Labs and Lab Manuals',
         rich_description: '',
         partner_description:
@@ -498,7 +406,6 @@ export default [
         partner_website: 'https://www.scienceinteractive.com/',
         books: 'Organic Chemistry;Microbiology;College Physics (Algebra);University Physics (Calc);Anatomy & Physiology;Biology;AP Bio;HS Physics;AP Physics;Chem: Atoms First',
         landing_page: null,
-        partner_sf_account_id: '0016f00002zF2BBAA0',
         affordability_cost: null,
         affordability_institutional: true,
         adaptivity_adaptive_presentation: true,
@@ -535,18 +442,10 @@ export default [
         online_teaching_teaching_labs: true,
         international: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: '2023-04-03',
-        account_id: '0016f00002zF2BBAA0',
-        partner_status: null
+        partner_anniversary_date: '2023-04-03'
     },
     {
         id: 2085,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4TeREAU',
         partner_name: 'FUVI Cognitive Intelligence',
         partner_logo: null,
         image_1: null,
@@ -565,21 +464,12 @@ export default [
         partner_website: null,
         books: null,
         landing_page: null,
-        partner_sf_account_id: '0016f00002hG9yVAAS',
         affordability_cost: null,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0016f00002hG9yVAAS',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 1938,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000ghM9jEAE',
         partner_name: 'iDoRecall',
         partner_logo: null,
         image_1: null,
@@ -591,7 +481,6 @@ export default [
         video_2: null,
         partner_list_label: null,
         visible_on_website: true,
-        lead_sharing: true,
         partner_type: 'Content customization',
         rich_description: null,
         partner_description:
@@ -600,7 +489,6 @@ export default [
         partner_website: 'https://www.idorecall.com/',
         books: 'College Algebra with Corequisite Support;American Government;HS Statistics;Chemistry;Management;Microbiology;Precalc;Introductory Statistics;Calculus;Algebra and Trigonometry;Micro Econ;College Physics (Algebra);University Physics (Calc);Elementary Algebra;Astronomy;Economics;Intermediate Algebra;Macro Econ;Introduction to Business;Introduction to Sociology;US History;Anatomy & Physiology;Biology;Concepts of Bio (non-majors);Psychology;AP Bio;HS Physics;Prealgebra;AP Macro Econ;AP Micro Econ;AP Physics;Principles of Finance;Chem: Atoms First;Business Statistics;Business Ethics;Organizational Behavior;Entrepreneurship;Managerial Accounting;Financial Accounting;Basic College Math;Contemporary Math',
         landing_page: 'https://www.idorecall.com/',
-        partner_sf_account_id: '0016f00002qw1ktAAA',
         affordability_cost: '$0-$10',
         affordability_institutional: true,
         app_available: true,
@@ -608,18 +496,10 @@ export default [
         instructional_level_higher_ed: true,
         international: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0016f00002qw1ktAAA',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 1962,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4UHnEAM',
         partner_name: 'Lrnr',
         partner_logo: null,
         image_1: null,
@@ -631,7 +511,6 @@ export default [
         video_2: null,
         partner_list_label: null,
         visible_on_website: true,
-        lead_sharing: true,
         partner_type: 'Online homework',
         rich_description: null,
         partner_description:
@@ -642,7 +521,6 @@ export default [
         books: 'American Government;Microbiology;College Algebra;Micro Econ;Elementary Algebra;Economics;Intermediate Algebra;Macro Econ;Introduction to Business;Introduction to Sociology;US History;Anatomy & Physiology;Biology;Concepts of Bio (non-majors);Psychology;AP Bio;Prealgebra;AP Macro Econ;AP Micro Econ;Business Ethics;Organizational Behavior;Entrepreneurship;College Success',
         landing_page: 'http://lrnr.us',
         integrated: true,
-        partner_sf_account_id: '001U000000nETJ0IAO',
         affordability_cost: '$0-$10; $11-$25; $26-$40',
         affordability_institutional: true,
         adaptivity_adaptive_presentation: true,
@@ -715,18 +593,10 @@ export default [
         online_teaching_teaching_labs: true,
         international: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '001U000000nETJ0IAO',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 1984,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4UJUEA2',
         partner_name: 'MagicBox',
         partner_logo: null,
         image_1: null,
@@ -738,7 +608,6 @@ export default [
         video_2: null,
         partner_list_label: null,
         visible_on_website: true,
-        lead_sharing: true,
         partner_type: 'E-Reader',
         rich_description: null,
         partner_description: null,
@@ -747,7 +616,6 @@ export default [
         books: 'American Government;HS Statistics;Chemistry;Management;Microbiology;Precalc;Introductory Statistics;College Algebra;Calculus;Algebra and Trigonometry;Micro Econ;College Physics (Algebra);University Physics (Calc);Elementary Algebra;Astronomy;Economics;Intermediate Algebra;Macro Econ;Introduction to Business;Introduction to Sociology;US History;Anatomy & Physiology;Biology;Concepts of Bio (non-majors);Psychology;AP Bio;HS Physics;Prealgebra;AP Macro Econ;AP Micro Econ;AP Physics;Chem: Atoms First;Business Statistics;Business Ethics;Organizational Behavior;Entrepreneurship;Managerial Accounting;Financial Accounting;Business Law;College Success',
         landing_page: 'https://www.getmagicbox.com',
         integrated: true,
-        partner_sf_account_id: '0016f00002a0kTsAAI',
         affordability_cost: null,
         affordability_institutional: true,
         app_available: true,
@@ -802,18 +670,10 @@ export default [
         instructional_level_k12: true,
         instructional_level_higher_ed: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0016f00002a0kTsAAI',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 1935,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4TeqEAE',
         partner_name: 'Red Flag Mania',
         partner_logo: null,
         image_1: null,
@@ -825,7 +685,6 @@ export default [
         video_2: null,
         partner_list_label: null,
         visible_on_website: true,
-        lead_sharing: true,
         partner_type: 'Simulations',
         rich_description: null,
         partner_description: null,
@@ -833,7 +692,6 @@ export default [
         partner_website: null,
         books: null,
         landing_page: 'https://redflagmania.com',
-        partner_sf_account_id: '0016f00002hG9x7AAC',
         affordability_cost: null,
         admin_online_submission: true,
         admin_realtime_progress: true,
@@ -858,18 +716,10 @@ export default [
         online_teaching_asynchronous: true,
         online_teaching_teaching_labs: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0016f00002hG9x7AAC',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 2109,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4UKhEAM',
         partner_name: 'Top Hat',
         partner_logo: null,
         image_1: null,
@@ -891,7 +741,6 @@ export default [
         books: 'American Government;Chemistry;Microbiology;Precalc;Introductory Statistics;College Algebra;Algebra and Trigonometry;Micro Econ;College Physics (Algebra);Astronomy;Economics;Macro Econ;Introduction to Sociology;US History;Anatomy & Physiology;Biology;Concepts of Bio (non-majors);Psychology;Chem: Atoms First;College Success',
         landing_page: 'https://tophat.com/',
         integrated: true,
-        partner_sf_account_id: '001U000001Wim0MIAR',
         affordability_cost: '$0-$10; $26-$40',
         collaboration_peer_feedback: true,
         collaboration_peer_interaction: true,
@@ -921,18 +770,10 @@ export default [
         online_teaching_audio_video: true,
         online_teaching_teaching_labs: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '001U000001Wim0MIAR',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 1946,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4TfUEAU',
         partner_name: 'Varsity Learning',
         partner_logo: null,
         image_1: null,
@@ -944,7 +785,6 @@ export default [
         video_2: null,
         partner_list_label: null,
         visible_on_website: true,
-        lead_sharing: true,
         partner_type: null,
         rich_description:
             '<p>Varsity Learning is an online homework platform built to bring high quality OER content and service to high school teachers and students. The flexibility of Varsity Learning encourages many use cases, from online homework, unlimited practice, subject remediation to clicker technology to online quizzes and tests.</p><p>Course templates are closely aligned with the Openstax textbooks supported and generally include eBooks, Videos, homework assignments for each section, and worksheets.</p><p>The Varsity Learning Continuing Education program helps teachers and districts with implementing OER on a larger scale to best meet their needs.</p>',
@@ -955,23 +795,14 @@ export default [
         partner_website: null,
         books: 'Chemistry;Precalc;Introductory Statistics;College Algebra;Calculus;Algebra and Trigonometry;University Physics (Calc);Elementary Algebra;Intermediate Algebra;HS Physics;Prealgebra',
         landing_page: 'https://www.varsitylearning.com',
-        partner_sf_account_id: '0016f00002amT9nAAE',
         affordability_cost: '$0-$10',
         affordability_institutional: true,
         instructional_level_k12: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0016f00002amT9nAAE',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 2092,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4TfhEAE',
         partner_name: 'Aktiv Mathematics',
         partner_logo: null,
         image_1: null,
@@ -1002,7 +833,6 @@ export default [
         partner_website: 'https://www.aktiv.com/mathematics/',
         books: 'College Algebra with Corequisite Support;Precalc;College Algebra;Algebra and Trigonometry;Elementary Algebra;Intermediate Algebra;Prealgebra',
         landing_page: 'https://www.aktiv.com/mathematics/',
-        partner_sf_account_id: '0016f00002dh3a4AAA',
         affordability_cost: '$11-$25; $26-$40',
         affordability_institutional: true,
         app_available: true,
@@ -1053,18 +883,10 @@ export default [
         online_teaching_asynchronous: true,
         online_teaching_academic_integrity: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0016f00002dh3a4AAA',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 1992,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4UK8EAM',
         partner_name: 'panOpen Education',
         partner_logo: null,
         image_1: null,
@@ -1076,7 +898,6 @@ export default [
         video_2: null,
         partner_list_label: null,
         visible_on_website: true,
-        lead_sharing: true,
         partner_type: 'Adaptive Courseware',
         rich_description: null,
         partner_description: `panOpen Education is a learning platform and comprehensive services provider tailored to the needs of educational instructors, institutions, and publishers. All the high-quality, peer-reviewed courses in our growing collection are interactive, fully customizable, and ready to use. We make it easy for you to make your course your own by modularly remixing, adapting, and redeploying content and their resources in new ways and destinations
@@ -1090,7 +911,6 @@ export default [
         books: 'American Government;Chemistry;Management;Micro Econ;Astronomy;Macro Econ;Introduction to Business;Introduction to Sociology;US History;Anatomy & Physiology;Anthropology;Biology;Concepts of Bio (non-majors);Psychology;Principles of Finance;Introduction to Philosophy;Introduction to Political Science;Business Ethics;Organizational Behavior;Entrepreneurship;College Success;Writing Guide;Introduction to Intellectual Property;Other;Principles of Marketing',
         landing_page: 'https://www.panopen.com/',
         integrated: true,
-        partner_sf_account_id: '001U000000owMZNIA2',
         affordability_cost: '$11-$25; $26-$40',
         affordability_institutional: true,
         adaptivity_breadth_and_depth: true,
@@ -1157,18 +977,10 @@ export default [
         online_teaching_peer_discussion: true,
         international: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '001U000000owMZNIA2',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 2090,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'a0N6f00000g4TfNEAU',
         partner_name: 'Aktiv Chemistry (formerly Chem101)',
         partner_logo: null,
         image_1: null,
@@ -1190,7 +1002,6 @@ export default [
         partner_website: 'https://www.aktiv.com/chemistry/',
         books: 'Chemistry;Chem: Atoms First',
         landing_page: 'https://www.aktiv.com/chemistry/',
-        partner_sf_account_id: '0016f00002dh3a4AAA',
         affordability_cost: '$11-$25; $26-$40',
         affordability_institutional: true,
         app_available: true,
@@ -1246,18 +1057,10 @@ export default [
         online_teaching_asynchronous: true,
         online_teaching_academic_integrity: true,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: '0016f00002dh3a4AAA',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 9001,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'test-hidden-partner',
         partner_name: 'Hidden Partner Test',
         partner_logo: null,
         image_1: null,
@@ -1276,21 +1079,12 @@ export default [
         partner_website: null,
         books: 'Economics', // Matches Economics but should still be filtered out
         landing_page: null,
-        partner_sf_account_id: 'test-account-1',
         affordability_cost: null,
         partnership_level: 'Full partner',
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: 'test-account-1',
-        partner_status: null
+        partner_anniversary_date: null
     },
     {
         id: 9002,
-        average_rating: {
-            rating__avg: 0
-        },
-        rating_count: 0,
-        salesforce_id: 'test-null-partnership',
         partner_name: 'Null Partnership Level Test',
         partner_logo: null,
         image_1: null,
@@ -1309,12 +1103,8 @@ export default [
         partner_website: null,
         books: 'Economics', // Matches Economics but should still be filtered out
         landing_page: null,
-        partner_sf_account_id: 'test-account-2',
         affordability_cost: null,
         partnership_level: null, // Should be filtered out
-        equity_rating: null,
-        partner_anniversary_date: null,
-        account_id: 'test-account-2',
-        partner_status: null
+        partner_anniversary_date: null
     }
 ];
