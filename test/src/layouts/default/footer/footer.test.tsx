@@ -8,6 +8,12 @@ import FooterLoader from '~/layouts/default/footer/footer';
 import MemoryRouter from '../../../../helpers/future-memory-router';
 import footerMenus from '../../../data/footer-menus';
 
+jest.mock('@sentry/react', () => ({
+    ...jest.requireActual('@sentry/react'),
+    captureMessage: jest.fn()
+}));
+
+const captureMessage = Sentry.captureMessage as jest.Mock;
 const mockUsePageData = jest.spyOn(UPD, 'default');
 const mockUseDataFromSlug = jest.spyOn(PDU, 'useDataFromSlug');
 
@@ -150,8 +156,6 @@ describe('Footer', () => {
     });
 
     it('reports the failure reason to Sentry when the columns request fails', () => {
-        const captureMessage = jest.spyOn(Sentry, 'captureMessage');
-
         mockUseDataFromSlug.mockReturnValue({
             error: new Error('Failed to fetch oxmenus/?placement=footer: Error: Maximum retries exceeded'),
             slug: 'oxmenus/?placement=footer'
@@ -170,8 +174,6 @@ describe('Footer', () => {
     });
 
     it('reports a rejected columns request to Sentry', () => {
-        const captureMessage = jest.spyOn(Sentry, 'captureMessage');
-
         mockUseDataFromSlug.mockReturnValue(null);
         renderFooter();
 
@@ -182,9 +184,18 @@ describe('Footer', () => {
         expect(screen.getByRole('link', {name: 'Privacy Notice'})).toHaveAttribute('href', '/privacy');
     });
 
-    it('does not report to Sentry when the columns load', () => {
-        const captureMessage = jest.spyOn(Sentry, 'captureMessage');
+    it('reports a malformed columns response to Sentry and uses the fallback links', () => {
+        mockUseDataFromSlug.mockReturnValue({unexpected: 'shape'});
+        renderFooter();
 
+        expect(captureMessage).toHaveBeenCalledWith(
+            'Footer columns request failed; using fallback links',
+            {extra: {slug: 'oxmenus/?placement=footer', reason: 'response is not a list of columns'}}
+        );
+        expect(screen.getByRole('link', {name: 'Privacy Notice'})).toHaveAttribute('href', '/privacy');
+    });
+
+    it('does not report to Sentry when the columns load', () => {
         renderFooter();
 
         expect(captureMessage).not.toHaveBeenCalled();
