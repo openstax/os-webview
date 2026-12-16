@@ -3,6 +3,7 @@ import {act, render, screen} from '@testing-library/preact';
 import * as Sentry from '@sentry/react';
 import {CmsUnreachableError, NotJsonError} from '~/helpers/cms-errors';
 import * as BookTitles from '~/models/book-titles';
+import * as Retry from '~/helpers/retry';
 import {
     fetchFromCMS,
     getUrlFor,
@@ -13,8 +14,11 @@ import {
 jest.mock('@sentry/react', () => ({captureException: jest.fn()}));
 
 const mockFetch = jest.fn();
+const realRetry = Retry.default;
 
 global.fetch = mockFetch;
+// The real retry, without the wait between attempts
+jest.spyOn(Retry, 'default').mockImplementation((fn) => realRetry(fn, 3, 0));
 
 /* eslint-disable max-nested-callbacks */
 describe('page-data-utils', () => {
@@ -35,19 +39,35 @@ describe('page-data-utils', () => {
 
             console.warn = jest.fn();
             (Sentry.captureException as jest.Mock).mockClear();
-            mockFetch.mockImplementation(() => {
-                throw new TypeError('Load failed');
-            });
+            mockFetch.mockClear();
+            mockFetch.mockRejectedValue(new TypeError('Load failed'));
             const {error, slug} = await fetchFromCMS('whatever/more');
 
             expect(slug).toBe('whatever/more');
             expect(error).toBeInstanceOf(CmsUnreachableError);
             expect(error.message).toBe('Couldn\'t reach the CMS for whatever/more');
-            expect(error.reason).toBe('TypeError: Load failed');
+            expect(error.reason).toBe('Error: Maximum retries exceeded: TypeError: Load failed');
+            expect(mockFetch).toHaveBeenCalledTimes(3);
             expect(console.warn).toHaveBeenCalledWith(error.message);
             expect(Sentry.captureException).toHaveBeenCalledTimes(1);
             expect(Sentry.captureException).toHaveBeenCalledWith(error);
             console.warn = saveWarn;
+        });
+        it('recovers when a retry succeeds without reporting', async () => {
+            (Sentry.captureException as jest.Mock).mockClear();
+            mockFetch.mockClear();
+            mockFetch
+                .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+                .mockResolvedValueOnce({
+                    status: 200,
+                    json: () => Promise.resolve({title: 'a page'})
+                });
+            expect(await fetchFromCMS('whatever')).toEqual({
+                title: 'a page',
+                slug: 'whatever'
+            });
+            expect(mockFetch).toHaveBeenCalledTimes(2);
+            expect(Sentry.captureException).not.toHaveBeenCalled();
         });
         it('returns NotJsonError, reported once, when the body is not JSON', async () => {
             const saveWarn = console.warn;

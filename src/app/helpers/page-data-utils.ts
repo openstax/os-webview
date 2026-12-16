@@ -2,6 +2,7 @@ import React from 'react';
 import * as BookTitles from '~/models/book-titles';
 import {readJson, reported} from './cms-fetch';
 import {CmsUnreachableError} from './cms-errors';
+import retry from './retry';
 import urlFromSlug from './url-from-slug';
 
 type TypeAndValue = {
@@ -93,7 +94,8 @@ async function fetchJson(slug: string, apiUrl: string) {
     let response;
 
     try {
-        response = await fetch(apiUrl);
+        // The retry timer also prevents reporting requests aborted at page unload.
+        response = await retry(() => fetch(apiUrl));
     } catch (err) {
         throw reported(new CmsUnreachableError(slug, err));
     }
