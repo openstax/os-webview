@@ -215,7 +215,7 @@ function FacultyForm({
 
     const doSubmit = useCallback(
         (form: HTMLFormElement) => {
-            captureEvent('adoption_form_submitted', {bookCount: selectedBooksRef.current.length});
+            captureEvent('adoption_form_submitted', {'book_count': selectedBooksRef.current.length});
             form.submit();
             onSubmit();
         },

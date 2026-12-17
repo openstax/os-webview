@@ -126,8 +126,8 @@ function LeftButton({model, variant}: {model: ResourceModel & LinkIsSet; variant
 
     function openDialog(event: TrackedMouseEvent) {
         captureEvent('resource_accessed', {
-            resourceName: model.heading,
-            resourceCategory: model.resourceCategory
+            'resource_name': model.heading,
+            'resource_category': model.resourceCategory
         });
         // The donation nudge is for downloads only, but every resource counts as
         // a resource access — link-icon resources (Canvas cartridges, OER

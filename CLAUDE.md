@@ -268,6 +268,12 @@ Main routes in `router.tsx`:
   clicks again from code under another name. `resource_accessed` is not a duplicate: it covers every
   resource item, which neither GTM event does.
 
+  The CMS sends `errata_submitted` and `thankyou_note_submitted` itself when it saves the row. Don't
+  capture them here. The CMS API strips cookies and headers, so both forms post `posthog_distinct_id`,
+  `posthog_session_id` and `page_path` (from `getPostHogFormFields`) with the form. They are read at
+  submit, not at render, because PostHog can finish loading after the page does. Event properties
+  are snake_case (`book_slug`, `search_query`).
+
 ## Error reporting (PostHog)
 
 - Webview errors go to Sentry only. Don't report them to PostHog from this repo.

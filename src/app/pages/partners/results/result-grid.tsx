@@ -24,7 +24,7 @@ function ResultCard({entry}: {entry: PartnerEntry}) {
     const onSelect = useOnSelect();
     const handleClick = React.useCallback(
         (event: React.MouseEvent<HTMLAnchorElement>) => {
-            captureEvent('partner_card_clicked', {partnerName: title, partnerType: type});
+            captureEvent('partner_card_clicked', {'partner_name': title, 'partner_type': type});
             onSelect(event);
         },
         [onSelect, title, type]

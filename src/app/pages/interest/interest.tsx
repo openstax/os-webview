@@ -137,7 +137,7 @@ function FacultyForm({
     const selectedBooksRef = useRef<SalesforceBook[]>([]);
     const goToPartners = useAfterSubmit(selectedBooksRef);
     const afterSubmit = React.useCallback(() => {
-        captureEvent('interest_form_submitted', {bookCount: selectedBooksRef.current.length});
+        captureEvent('interest_form_submitted', {'book_count': selectedBooksRef.current.length});
         goToPartners();
     }, [goToPartners]);
     const {onSubmit, submitting, FormTarget} = useFormTarget(afterSubmit);

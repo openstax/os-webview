@@ -12,6 +12,8 @@ type PostHogClient = {
     identify: (uuid: string, properties?: Properties) => void;
     setPersonProperties: (properties: Properties) => void;
     get_property: (name: string) => unknown;
+    get_distinct_id: () => string;
+    get_session_id: () => string;
     reset: () => void;
     register: (properties: Properties) => void;
 };
@@ -61,6 +63,33 @@ export function captureEvent(event: string, properties?: Properties) {
  *  here on, so any funnel/insight can be sliced by it without new events. */
 export function registerProperties(properties: Properties) {
     getPostHog()?.register(properties);
+}
+
+type PostHogFormFields = {
+    posthog_distinct_id?: string;
+    posthog_session_id?: string;
+    page_path: string;
+};
+
+// The CMS API strips cookies and headers, so forms whose events the CMS sends
+// post these as fields. Read at submit time: PostHog may load after the page.
+export function getPostHogFormFields(): PostHogFormFields {
+    const pagePath = window.location.pathname;
+
+    try {
+        const posthog = getPostHog();
+
+        if (posthog) {
+            return {
+                'posthog_distinct_id': posthog.get_distinct_id() || undefined,
+                'posthog_session_id': posthog.get_session_id() || undefined,
+                'page_path': pagePath
+            };
+        }
+    } catch {
+        // PostHog IDs are best effort; the form must still submit
+    }
+    return {'page_path': pagePath};
 }
 
 // Returns a plain reader rather than a hook per flag so callers can read any

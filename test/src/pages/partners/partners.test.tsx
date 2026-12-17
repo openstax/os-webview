@@ -7,6 +7,7 @@ import ShellContextProvider from '~/../../test/helpers/shell-context';
 import Partners from '~/pages/partners/partners';
 import Results from '~/pages/partners/results/results';
 import sfPartners from '../../data/salesforce-partners';
+import * as PostHog from '~/helpers/posthog';
 import * as MC from '~/contexts/main-class';
 import * as DH from '~/helpers/use-document-head';
 import * as UC from '~/contexts/user';
@@ -106,6 +107,19 @@ describe('partners full page', () => {
         expect(options).toHaveLength(7);
         await user.click(options[3]);
         expect(screen.getAllByRole('link')).toHaveLength(6);
+    });
+    it('records a partner card click with snake_case properties', async () => {
+        mockSfPartners.mockResolvedValue(sfPartners);
+        const captureEvent = jest.spyOn(PostHog, 'captureEvent').mockImplementation(() => undefined);
+
+        render(<Component />);
+        await screen.findByText('Carolina Distance Learning');
+        await user.click(screen.getByText('Carolina Distance Learning'));
+        expect(captureEvent).toHaveBeenCalledWith(
+            'partner_card_clicked',
+            {partner_name: expect.any(String), partner_type: expect.anything()}
+        );
+        captureEvent.mockRestore();
     });
     it('respects location.state.book', async () => {
         mockSfPartners.mockResolvedValue(sfPartners);

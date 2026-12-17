@@ -220,7 +220,7 @@ function Page2() {
 export default function InfoRequestForm() {
     const {toggleForm, partnerName} = usePartnerContext() as {toggleForm: () => void; partnerName: string};
     const afterSubmit = React.useCallback(() => {
-        captureEvent('partner_info_requested', {partnerName});
+        captureEvent('partner_info_requested', {'partner_name': partnerName});
         toggleForm();
     }, [toggleForm, partnerName]);
     const {onSubmit, submitting, FormTarget} = useFormTarget(afterSubmit);

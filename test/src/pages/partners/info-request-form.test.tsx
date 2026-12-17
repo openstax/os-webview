@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import ShellContextProvider from '~/../../test/helpers/shell-context';
 import * as PC from '~/pages/partners/partner-details/partner-context';
 import * as SFBC from '~/components/multiselect/book-tags/sf-book-context';
+import * as PostHog from '~/helpers/posthog';
 import * as FT from '~/components/form-target/form-target';
 import sfBooks from '~/../../test/src/data/sf-all-books';
 import InfoRequestForm from '~/pages/partners/partner-details/info-request-form/info-request-form';
@@ -87,10 +88,14 @@ describe('partners/info-rquest-form', () => {
             }
         );
 
+        const captureEvent = jest.spyOn(PostHog, 'captureEvent').mockImplementation(() => undefined);
+
         renderForm();
         await screen.findByText(/Next/);
         capturedAfterSubmit?.();
 
+        expect(captureEvent).toHaveBeenCalledWith('partner_info_requested', {partner_name: 'A Test'});
+        captureEvent.mockRestore();
         expect(toggleForm).toHaveBeenCalled();
         ftSpy.mockRestore();
     });

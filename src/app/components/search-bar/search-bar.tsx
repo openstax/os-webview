@@ -52,7 +52,7 @@ function SearchInput({amongWhat}: Pick<SearchBarParams, 'amongWhat'>) {
         (event: React.KeyboardEvent) => {
             if (event.key === 'Enter') {
                 event.preventDefault();
-                captureEvent('content_search_performed', {searchQuery: searchString, contentType: amongWhat});
+                captureEvent('content_search_performed', {'search_query': searchString, 'content_type': amongWhat});
                 doSearch();
             }
         },
@@ -123,7 +123,7 @@ function ClearButton() {
 function SearchButton({amongWhat}: Pick<SearchBarParams, 'amongWhat'>) {
     const {doSearch, searchString} = useSearchContext();
     const handleSearch = React.useCallback(() => {
-        captureEvent('content_search_performed', {searchQuery: searchString, contentType: amongWhat});
+        captureEvent('content_search_performed', {'search_query': searchString, 'content_type': amongWhat});
         doSearch();
     }, [doSearch, searchString, amongWhat]);
 

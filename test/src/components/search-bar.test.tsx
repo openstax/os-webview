@@ -60,7 +60,7 @@ describe('search-bar', () => {
         expect(captureEvent).toHaveBeenCalledTimes(2);
         expect(captureEvent).toHaveBeenCalledWith(
             'content_search_performed',
-            {searchQuery: 'biology', contentType: 'things'}
+            {search_query: 'biology', content_type: 'things'}
         );
         captureEvent.mockRestore();
     });

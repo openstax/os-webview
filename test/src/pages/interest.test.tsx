@@ -85,7 +85,7 @@ describe('interest form', () => {
         const captureEvent = jest.spyOn(PostHog, 'captureEvent').mockImplementation(() => undefined);
 
         fireEvent.load(document.getElementById('form-target') as HTMLIFrameElement);
-        expect(captureEvent).toHaveBeenCalledWith('interest_form_submitted', {bookCount: expect.any(Number)});
+        expect(captureEvent).toHaveBeenCalledWith('interest_form_submitted', {book_count: expect.any(Number)});
         captureEvent.mockRestore();
     });
     it('navigates to previous page', async () => {

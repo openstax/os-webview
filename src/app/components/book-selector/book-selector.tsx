@@ -341,7 +341,7 @@ function BookSelector({
         (book: SalesforceBook) => {
             const action = selectedBooks.includes(book) ? 'deselected' : 'selected';
 
-            captureEvent('book_selected', {bookTitle: book.text, action});
+            captureEvent('book_selected', {'book_title': book.text, action});
             toggleBook(book);
         },
         [selectedBooks, toggleBook]

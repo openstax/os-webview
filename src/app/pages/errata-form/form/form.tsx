@@ -11,7 +11,7 @@ import $ from '~/helpers/$';
 import Dialog from '~/components/dialog/dialog';
 import {useNavigate} from 'react-router-dom';
 import cn from 'classnames';
-import {captureEvent} from '~/helpers/posthog';
+import {getPostHogFormFields} from '~/helpers/posthog';
 import './form.scss';
 
 type ApiResponse = {
@@ -152,7 +152,6 @@ function useBannedDialog() {
     const handleSubmissionResponse = React.useCallback(
         (json: ApiResponse) => {
             if (json.id) {
-                captureEvent('errata_submitted');
                 navigate(`${linkPrefix}/confirmation/errata?id=${json.id}`);
             } else if (json.submitted_by_account_id) {
                 setBannedText(json.submitted_by_account_id[0]);
@@ -200,6 +199,12 @@ export default function ErrataForm() {
             const formEl = formRef.current;
             const putFileWidgetsBack = removeEmptyFileWidgets(formEl);
             const formData = new window.FormData(formEl);
+
+            Object.entries(getPostHogFormFields()).forEach(([name, value]) => {
+                if (value) {
+                    formData.set(name, value);
+                }
+            });
 
             // Programmatically post the form
             fetch(postEndpoint, {
