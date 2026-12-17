@@ -25,6 +25,8 @@ global.document.createRange = () => ({
 });
 global.document.getSelection = () => {};
 
+window.ga = () => {};
+
 window.HTMLElement.prototype.scrollIntoView = jest.fn();
 
 (function() {
