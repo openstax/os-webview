@@ -1,11 +1,24 @@
 import React from 'react';
 import {render, act} from '@testing-library/preact';
-import {getExperimentVariant, useExperimentReader} from '~/helpers/posthog';
+import {
+    getExperimentVariant,
+    captureEvent,
+    getPostHogFormFields,
+    registerProperties,
+    useExperimentReader,
+    whenPostHogLoads
+} from '~/helpers/posthog';
 
 type FakePostHog = {
     __loaded?: boolean;
     getFeatureFlag: jest.Mock;
     onFeatureFlags: jest.Mock;
+    capture: jest.Mock;
+    identify: jest.Mock;
+    reset: jest.Mock;
+    register: jest.Mock;
+    get_distinct_id: jest.Mock;
+    get_session_id: jest.Mock;
 };
 
 function installPostHog(overrides: Partial<FakePostHog> = {}) {
@@ -13,6 +26,12 @@ function installPostHog(overrides: Partial<FakePostHog> = {}) {
         __loaded: true,
         getFeatureFlag: jest.fn(),
         onFeatureFlags: jest.fn(),
+        capture: jest.fn(),
+        identify: jest.fn(),
+        reset: jest.fn(),
+        register: jest.fn(),
+        get_distinct_id: jest.fn().mockReturnValue('distinct-1'),
+        get_session_id: jest.fn().mockReturnValue('session-1'),
         ...overrides
     };
 
@@ -38,7 +57,7 @@ describe('posthog helper', () => {
 
     it('getExperimentVariant reads the flag', () => {
         installPostHog({getFeatureFlag: jest.fn().mockReturnValue('tools')});
-        expect(getExperimentVariant('nav-example-item')).toBe('tools');
+        expect(getExperimentVariant('nav-products-label')).toBe('tools');
     });
 
     it('getExperimentVariant does not read from the bootstrap stub', () => {
@@ -46,6 +65,102 @@ describe('posthog helper', () => {
 
         expect(getExperimentVariant('nav-example-item')).toBeUndefined();
         expect(ph.getFeatureFlag).not.toHaveBeenCalled();
+    });
+
+    describe('getPostHogFormFields', () => {
+        it('returns the IDs and the page path', () => {
+            installPostHog();
+            expect(getPostHogFormFields()).toEqual({
+                posthog_distinct_id: 'distinct-1',
+                posthog_session_id: 'session-1',
+                page_path: window.location.pathname
+            });
+        });
+
+        it('returns only the page path when posthog is absent', () => {
+            expect(getPostHogFormFields()).toEqual({page_path: window.location.pathname});
+        });
+
+        it('returns only the page path from the bootstrap stub', () => {
+            const ph = installPostHog({__loaded: false});
+
+            expect(getPostHogFormFields()).toEqual({page_path: window.location.pathname});
+            expect(ph.get_distinct_id).not.toHaveBeenCalled();
+        });
+
+        it('leaves out empty IDs', () => {
+            installPostHog({get_distinct_id: jest.fn().mockReturnValue(''), get_session_id: jest.fn().mockReturnValue('')});
+            expect(getPostHogFormFields()).toEqual({
+                posthog_distinct_id: undefined,
+                posthog_session_id: undefined,
+                page_path: window.location.pathname
+            });
+        });
+
+        it('does not throw when posthog throws', () => {
+            installPostHog({
+                get_distinct_id: jest.fn().mockImplementation(() => {
+                    throw new Error('boom');
+                })
+            });
+            expect(getPostHogFormFields()).toEqual({page_path: window.location.pathname});
+        });
+
+        it('reads at call time, so a late load is picked up', () => {
+            expect(getPostHogFormFields().posthog_distinct_id).toBeUndefined();
+            installPostHog();
+            expect(getPostHogFormFields().posthog_distinct_id).toBe('distinct-1');
+        });
+    });
+
+    it('captureEvent no-ops without posthog', () => {
+        delete (window as unknown as {posthog?: unknown}).posthog;
+        expect(() => captureEvent('thing_clicked')).not.toThrow();
+    });
+
+    it('captureEvent forwards to posthog', () => {
+        const ph = installPostHog();
+        captureEvent('thing_clicked', {a: 1});
+        expect(ph.capture).toHaveBeenCalledWith('thing_clicked', {a: 1});
+    });
+
+    it('registerProperties no-ops without posthog', () => {
+        delete (window as unknown as {posthog?: unknown}).posthog;
+        expect(() => registerProperties({streamlined_nav: true})).not.toThrow();
+    });
+
+    it('registerProperties forwards to posthog', () => {
+        const ph = installPostHog();
+        registerProperties({streamlined_nav: true});
+        expect(ph.register).toHaveBeenCalledWith({streamlined_nav: true});
+    });
+});
+
+describe('whenPostHogLoads', () => {
+    it('calls back at once when PostHog is loaded', () => {
+        const ph = installPostHog();
+        const callback = jest.fn();
+
+        whenPostHogLoads(callback);
+        expect(callback).toHaveBeenCalledWith(ph);
+    });
+
+    it('waits for PostHog to load, and can be cancelled', () => {
+        jest.useFakeTimers();
+        const callback = jest.fn();
+        const late = jest.fn();
+
+        whenPostHogLoads(callback);
+        const cancel = whenPostHogLoads(late);
+
+        cancel();
+        const ph = installPostHog();
+
+        act(() => {
+            jest.advanceTimersByTime(1000);
+        });
+        expect(callback).toHaveBeenCalledWith(ph);
+        expect(late).not.toHaveBeenCalled();
     });
 });
 

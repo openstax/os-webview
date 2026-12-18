@@ -6,6 +6,7 @@ import MemoryRouter from '~/../../test/helpers/future-memory-router';
 import ShellContextProvider from '~/../../test/helpers/shell-context';
 import LeftContent from '~/pages/details/common/resource-box/left-content';
 import * as TL from '~/pages/details/common/track-link';
+import * as PostHog from '~/helpers/posthog';
 
 // Resource buttons read the portal context, which the shell provides
 function render(ui: React.ReactElement) {
@@ -105,11 +106,18 @@ describe('left-content', () => {
         });
         const model = {link, ...baseModel, iconType: 'download'};
 
+        const captureEvent = jest.spyOn(PostHog, 'captureEvent').mockImplementation(() => undefined);
+
         render(<Component model={model} search="instructor%20resources" />);
         const foundLink = screen.getByRole('link');
 
         expect(foundLink.textContent).toBe('button-label');
         await user.click(foundLink);
+        expect(captureEvent).toHaveBeenCalledWith(
+            'resource_accessed',
+            {resource_name: 'heading', resource_category: undefined}
+        );
+        captureEvent.mockRestore();
         const giveToday = await screen.findByText('Give today');
         const downloadLink = await screen.findByText('Go to your resource');
 

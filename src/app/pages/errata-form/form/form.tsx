@@ -11,6 +11,7 @@ import $ from '~/helpers/$';
 import Dialog from '~/components/dialog/dialog';
 import {useNavigate} from 'react-router-dom';
 import cn from 'classnames';
+import {getPostHogFormFields} from '~/helpers/posthog';
 import './form.scss';
 
 type ApiResponse = {
@@ -198,6 +199,12 @@ export default function ErrataForm() {
             const formEl = formRef.current;
             const putFileWidgetsBack = removeEmptyFileWidgets(formEl);
             const formData = new window.FormData(formEl);
+
+            Object.entries(getPostHogFormFields()).forEach(([name, value]) => {
+                if (value) {
+                    formData.set(name, value);
+                }
+            });
 
             // Programmatically post the form
             fetch(postEndpoint, {
