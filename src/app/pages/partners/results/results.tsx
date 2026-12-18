@@ -20,11 +20,6 @@ const costOptionValues = costOptions.map((entry) => entry.value);
 
 type PartnerData = {
     id: number;
-    average_rating: {
-        rating__avg: number;
-    };
-    rating_count: number;
-    salesforce_id: string;
     partner_name: string;
     partner_logo: string | null;
     image_1: string | null;
@@ -42,7 +37,6 @@ type PartnerData = {
     partner_website: string | null;
     books: string | null;
     landing_page: string | null;
-    partner_sf_account_id: string;
     affordability_cost: string | null;
     affordability_institutional?: boolean;
     app_available?: boolean;
@@ -199,8 +193,6 @@ export function resultEntry(pd: PartnerData) {
         ) as string[],
         type: pd.partner_type,
         cost: pd.affordability_cost,
-        rating: pd.average_rating.rating__avg,
-        ratingCount: pd.rating_count,
         partnershipLevel: pd.partnership_level,
         yearsAsPartner: pd.partner_anniversary_date
             ? differenceInYears(
