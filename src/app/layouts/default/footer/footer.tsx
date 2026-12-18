@@ -85,23 +85,34 @@ const fallbackColumns: FooterMenuColumn[] = fallbackLinks.map(([key, name, links
     menu: links.map(([label, url]) => ({label, 'partial_url': url}))
 }));
 
-// Network failures and non-JSON bodies are reported where the request failed;
-// a 404 or a body that isn't a list of columns is not.
-function hasUnreportedCause(structure: unknown) {
-    return !isCmsError((structure as {error?: unknown} | null)?.error);
+const FOOTER_SLUG = 'oxmenus/?placement=footer';
+
+// Why the columns request failed, so the Sentry report says more than that it did
+function failureReason(structure: unknown) {
+    const error = (structure as {error?: unknown} | null)?.error;
+
+    if (isCmsError(error)) {
+        return undefined;
+    }
+    if (error instanceof Error) {
+        return error.message;
+    }
+    return structure === null ? 'request rejected' : 'response is not a list of columns';
 }
 
 // undefined means still loading; null (rejected) or {error} means the request failed.
 function useFooterColumns() {
-    const structure = useDataFromSlug<FooterMenuColumn[]>('oxmenus/?placement=footer');
+    const structure = useDataFromSlug<FooterMenuColumn[]>(FOOTER_SLUG);
     const failed = structure === null || (structure !== undefined && !Array.isArray(structure));
-    const unreported = failed && hasUnreportedCause(structure);
+    const reason = failed ? failureReason(structure) : undefined;
 
     React.useEffect(() => {
-        if (unreported) {
-            Sentry.captureMessage('Footer columns request failed; using fallback links', 'warning');
+        if (reason !== undefined) {
+            Sentry.captureMessage('Footer columns request failed; using fallback links', {
+                extra: {slug: FOOTER_SLUG, reason}
+            });
         }
-    }, [unreported]);
+    }, [reason]);
 
     if (failed) {
         return fallbackColumns;

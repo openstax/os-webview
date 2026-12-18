@@ -9,8 +9,12 @@ import MemoryRouter from '../../../../helpers/future-memory-router';
 import footerMenus from '../../../data/footer-menus';
 import {CmsUnreachableError} from '~/helpers/cms-errors';
 
-jest.mock('@sentry/react', () => ({captureMessage: jest.fn(), captureException: jest.fn()}));
+jest.mock('@sentry/react', () => ({
+    ...jest.requireActual('@sentry/react'),
+    captureMessage: jest.fn()
+}));
 
+const captureMessage = Sentry.captureMessage as jest.Mock;
 const mockUsePageData = jest.spyOn(UPD, 'default');
 const mockUseDataFromSlug = jest.spyOn(PDU, 'useDataFromSlug');
 
@@ -154,16 +158,79 @@ describe('Footer', () => {
         );
     });
 
+    it('does not report upstream-reported CMS failures again', () => {
+        captureMessage.mockClear();
+        mockUseDataFromSlug.mockReturnValue({
+            error: new CmsUnreachableError('oxmenus/?placement=footer', 'offline'),
+            slug: 'oxmenus/?placement=footer'
+        });
+        renderFooter();
+
+        expect(captureMessage).not.toHaveBeenCalled();
+        expect(screen.getByRole('link', {name: 'Privacy Notice'})).toHaveAttribute('href', '/privacy');
+    });
+
     it('reports a fallback whose cause was not reported upstream', () => {
-        (Sentry.captureMessage as jest.Mock).mockClear();
+        captureMessage.mockClear();
         mockUseDataFromSlug.mockReturnValue({error: new Error('page not found'), slug: 'oxmenus'});
         renderFooter();
 
-        expect(Sentry.captureMessage).toHaveBeenCalledWith(
+        expect(captureMessage).toHaveBeenCalledWith(
             'Footer columns request failed; using fallback links',
-            'warning'
+            {
+                extra: {
+                    slug: 'oxmenus/?placement=footer',
+                    reason: 'page not found'
+                }
+            }
         );
         expect(screen.getByRole('link', {name: 'Privacy Notice'})).toBeInTheDocument();
+    });
+
+    it('reports the failure reason to Sentry when the columns request fails', () => {
+        mockUseDataFromSlug.mockReturnValue({
+            error: new Error('Failed to fetch oxmenus/?placement=footer: Error: Maximum retries exceeded'),
+            slug: 'oxmenus/?placement=footer'
+        });
+        renderFooter();
+
+        expect(captureMessage).toHaveBeenCalledWith(
+            'Footer columns request failed; using fallback links',
+            {
+                extra: {
+                    slug: 'oxmenus/?placement=footer',
+                    reason: 'Failed to fetch oxmenus/?placement=footer: Error: Maximum retries exceeded'
+                }
+            }
+        );
+    });
+
+    it('reports a rejected columns request to Sentry', () => {
+        mockUseDataFromSlug.mockReturnValue(null);
+        renderFooter();
+
+        expect(captureMessage).toHaveBeenCalledWith(
+            'Footer columns request failed; using fallback links',
+            {extra: {slug: 'oxmenus/?placement=footer', reason: 'request rejected'}}
+        );
+        expect(screen.getByRole('link', {name: 'Privacy Notice'})).toHaveAttribute('href', '/privacy');
+    });
+
+    it('reports a malformed columns response to Sentry and uses the fallback links', () => {
+        mockUseDataFromSlug.mockReturnValue({unexpected: 'shape'});
+        renderFooter();
+
+        expect(captureMessage).toHaveBeenCalledWith(
+            'Footer columns request failed; using fallback links',
+            {extra: {slug: 'oxmenus/?placement=footer', reason: 'response is not a list of columns'}}
+        );
+        expect(screen.getByRole('link', {name: 'Privacy Notice'})).toHaveAttribute('href', '/privacy');
+    });
+
+    it('does not report to Sentry when the columns load', () => {
+        renderFooter();
+
+        expect(captureMessage).not.toHaveBeenCalled();
     });
 
     it('shows no columns while the request is still loading', () => {
