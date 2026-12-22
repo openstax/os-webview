@@ -104,11 +104,24 @@ describe('personalization context', () => {
         );
     });
 
-    it('reports an error when the fetch fails', async () => {
+    it('reports a failed request separately from a bad response', async () => {
         mockUser(loggedIn);
-        mockFetch.mockRejectedValue(new Error('down'));
+        mockFetch.mockRejectedValue(new TypeError('Failed to fetch'));
         renderProbe();
         await screen.findByText(/^error\|none/);
+        expect(Sentry.captureException).toHaveBeenCalledWith(
+            expect.objectContaining({message: 'Personalization request failed'})
+        );
+    });
+
+    it('reports a non-JSON body as a failed request', async () => {
+        mockUser(loggedIn);
+        mockFetch.mockResolvedValue({ok: false, json: () => Promise.reject(new SyntaxError('Unexpected token <'))});
+        renderProbe();
+        await screen.findByText(/^error\|none/);
+        expect(Sentry.captureException).toHaveBeenCalledWith(
+            expect.objectContaining({message: 'Personalization request failed'})
+        );
     });
 
     it('wraps a rejection that is not an Error before reporting it', async () => {
@@ -161,6 +174,9 @@ describe('personalization context', () => {
         respondWith({...payload, v: 2});
         renderProbe();
         await screen.findByText(/^error\|none/);
+        expect(Sentry.captureException).toHaveBeenCalledWith(
+            expect.objectContaining({message: 'Unusable personalization response'})
+        );
     });
 
     it('stores only uuid, audience, segments, v and savedAt', async () => {
