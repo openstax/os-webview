@@ -6,7 +6,7 @@ import useFormTarget from '~/components/form-target/form-target';
 import RenewalFields from '~/components/renewal-fields/renewal-fields';
 import {PutAway} from '../shared';
 import {snoozeForNow, snoozeForSchoolYear} from './snooze';
-import type {RenewalBook, RenewalOffer} from './use-renewal-offer';
+import {useRenewalDue, type RenewalBook, type RenewalOffer} from './use-renewal-offer';
 
 const FORM_TARGET = 'renewal-popup-target';
 // Marks this popup's views, clicks and Salesforce adoptions apart from the full form's
@@ -20,10 +20,11 @@ export function isFormPage(pathname: string) {
     return pathname === '/renewal-form' || pathname === '/adoption';
 }
 
-function BookRow({book, count, setCount}: {
+function BookRow({book, count, setCount, readOnly}: {
     book: RenewalBook;
     count: number | null;
     setCount: (name: string, count: number | null) => void;
+    readOnly: boolean;
 }) {
     return (
         <div className="renewal-book">
@@ -36,6 +37,7 @@ function BookRow({book, count, setCount}: {
                         min="0"
                         max={Math.max(MAX_STUDENTS, book.students ?? 0)}
                         value={count ?? ''}
+                        readOnly={readOnly}
                         onChange={({currentTarget}) =>
                             setCount(
                                 book.name,
@@ -50,9 +52,10 @@ function BookRow({book, count, setCount}: {
     );
 }
 
-function RenewalForm({offer, onSent}: {
+function RenewalForm({offer, submitting, onSubmit}: {
     offer: RenewalOffer;
-    onSent: (counts: Counts) => void;
+    submitting: boolean;
+    onSubmit: (counts: Counts) => void;
 }) {
     const {userStatus} = useUserContext();
     const {pathname} = useLocation();
@@ -61,58 +64,46 @@ function RenewalForm({offer, onSent}: {
         Object.fromEntries(books.map((b) => [b.name, b.students]))
     );
     const yesLabel = `Yes, still using ${books.length > 1 ? 'them' : 'it'}`;
-    const countsRef = React.useRef(counts);
-
-    countsRef.current = counts;
-
     const setCount = React.useCallback(
         (name: string, count: number | null) =>
             setCounts((prev) => ({...prev, [name]: count})),
         []
     );
-    // Must keep its identity: a new one would remount the iframe being posted to
-    const afterSubmit = React.useCallback(
-        () => onSent(countsRef.current),
-        [onSent]
-    );
-    const {onSubmit, submitting, FormTarget} = useFormTarget(afterSubmit);
 
     return (
-        <React.Fragment>
-            <FormTarget id={FORM_TARGET} />
-            <form
-                action={settings().renewalEndpoint}
-                method="post"
-                target={FORM_TARGET}
-                onSubmit={onSubmit}
-            >
-                <RenewalFields
-                    email={userStatus.email}
-                    uuid={uuid}
-                    source="popup"
-                    trackingUrl={`${window.location.origin}${pathname}?from=${CHANNEL}`}
-                    books={books.map(({name}) => ({
-                        name,
-                        students: counts[name]
-                    }))}
-                    year={baseYear.toString()}
+        <form
+            action={settings().renewalEndpoint}
+            method="post"
+            target={FORM_TARGET}
+            onSubmit={() => onSubmit(counts)}
+        >
+            <RenewalFields
+                email={userStatus.email}
+                uuid={uuid}
+                source="popup"
+                trackingUrl={`${window.location.origin}${pathname}?from=${CHANNEL}`}
+                books={books.map(({name}) => ({
+                    name,
+                    students: counts[name]
+                }))}
+                year={baseYear.toString()}
+            />
+            <input type="hidden" name="first_name" value={userStatus.firstName} />
+            <input type="hidden" name="last_name" value={userStatus.lastName} />
+            <input type="hidden" name="school" value={userStatus.school} />
+            {books.map((book) => (
+                <BookRow
+                    key={book.name}
+                    book={book}
+                    count={counts[book.name]}
+                    setCount={setCount}
+                    readOnly={submitting}
                 />
-                <input type="hidden" name="first_name" value={userStatus.firstName} />
-                <input type="hidden" name="last_name" value={userStatus.lastName} />
-                <input type="hidden" name="school" value={userStatus.school} />
-                {books.map((book) => (
-                    <BookRow
-                        key={book.name}
-                        book={book}
-                        count={counts[book.name]}
-                        setCount={setCount}
-                    />
-                ))}
-                <button type="submit" disabled={submitting} data-nudge-action="confirmed">
-                    {submitting ? 'Sending...' : yesLabel}
-                </button>
-            </form>
-        </React.Fragment>
+            ))}
+            <button type="submit" disabled={submitting} data-nudge-action="confirmed">
+                {submitting ? 'Sending...' : yesLabel}
+            </button>
+        </form>
     );
 }
 
@@ -132,8 +123,8 @@ function ThankYou({name, counts}: {name?: string; counts: Counts}) {
     );
 }
 
-function OtherAnswers({baseYear, oneTap, onDone}: {
-    baseYear: number;
+function OtherAnswers({offer: {uuid, baseYear}, oneTap, onDone}: {
+    offer: RenewalOffer;
     oneTap: boolean;
     onDone: () => void;
 }) {
@@ -141,16 +132,16 @@ function OtherAnswers({baseYear, oneTap, onDone}: {
     const returnTo = encodeURIComponent(`${window.location.origin}${pathname}`);
     const formHref = `/renewal-form?from=popup&year=${baseYear}&returnTo=${returnTo}`;
     const notThisYear = React.useCallback(() => {
-        snoozeForSchoolYear(baseYear);
+        snoozeForSchoolYear(uuid, baseYear);
         onDone();
-    }, [baseYear, onDone]);
+    }, [uuid, baseYear, onDone]);
 
     return (
         <div className="other-answers">
             <a
                 className={oneTap ? undefined : 'btn'}
                 href={formHref}
-                onClick={snoozeForNow}
+                onClick={() => snoozeForNow(uuid)}
                 data-nudge-action="interacted"
             >
                 {oneTap ? 'Something changed' : 'Yes, update my books'}
@@ -171,13 +162,14 @@ function canAnswerInPopup(books: RenewalBook[], email?: string) {
     return books.length > 0 && books.length <= MAX_BOOKS && Boolean(email);
 }
 
-function Question({offer, onSent, onDone}: {
+function Question({offer, submitting, onSubmit, onDone}: {
     offer: RenewalOffer;
-    onSent: (counts: Counts) => void;
+    submitting: boolean;
+    onSubmit: (counts: Counts) => void;
     onDone: () => void;
 }) {
     const {userStatus} = useUserContext();
-    const {books, baseYear} = offer;
+    const {books} = offer;
     const oneTap = canAnswerInPopup(books, userStatus.email);
     const subject = books.length === 1 ? books[0].title : 'OpenStax';
 
@@ -185,10 +177,42 @@ function Question({offer, onSent, onDone}: {
         <React.Fragment>
             <h2>Hi, {userStatus.firstName}! Still teaching with {subject} this year?</h2>
             <p>Our books are free, so hearing from you is how we fund the next one.</p>
-            {oneTap && <RenewalForm offer={offer} onSent={onSent} />}
-            <OtherAnswers baseYear={baseYear} oneTap={oneTap} onDone={onDone} />
+            {oneTap && (
+                <RenewalForm offer={offer} submitting={submitting} onSubmit={onSubmit} />
+            )}
+            {!submitting && (
+                <OtherAnswers offer={offer} oneTap={oneTap} onDone={onDone} />
+            )}
         </React.Fragment>
     );
+}
+
+function useSubmission({uuid, baseYear}: RenewalOffer) {
+    const [posted, setPosted] = React.useState<Counts>();
+    // Must keep its identity: a new one would remount the iframe being posted to
+    const afterSubmit = React.useCallback(
+        () => snoozeForSchoolYear(uuid, baseYear),
+        [uuid, baseYear]
+    );
+    const {onSubmit: startSubmit, submitting, FormTarget} = useFormTarget(afterSubmit);
+    const onSubmit = React.useCallback(
+        (counts: Counts) => {
+            setPosted(counts);
+            startSubmit();
+        },
+        [startSubmit]
+    );
+
+    return {onSubmit, submitting, FormTarget, sentCounts: submitting ? undefined : posted};
+}
+
+// The queue holds on to an offer, so check that it still fits whoever is logged in now
+function useOfferExpired(offer: RenewalOffer, sent: boolean) {
+    const {uuid} = useUserContext();
+    const {pathname} = useLocation();
+    const due = useRenewalDue();
+
+    return uuid !== offer.uuid || isFormPage(pathname) || !(due || sent);
 }
 
 export default function RenewalContent({offer, onDone}: {
@@ -196,40 +220,43 @@ export default function RenewalContent({offer, onDone}: {
     onDone: () => void;
 }) {
     const {userStatus} = useUserContext();
-    const {pathname} = useLocation();
-    const [sentCounts, setSentCounts] = React.useState<Counts>();
-    const onSent = React.useCallback(
-        (counts: Counts) => {
-            snoozeForSchoolYear(offer.baseYear);
-            setSentCounts(counts);
-        },
-        [offer.baseYear]
-    );
+    const {onSubmit, submitting, FormTarget, sentCounts} = useSubmission(offer);
+    const expired = useOfferExpired(offer, Boolean(sentCounts));
+    const [dismissed, setDismissed] = React.useState(false);
+    const closed = dismissed || expired;
     const dismiss = React.useCallback(() => {
         if (!sentCounts) {
-            snoozeForNow();
+            snoozeForNow(offer.uuid);
         }
-        onDone();
-    }, [sentCounts, onDone]);
+        setDismissed(true);
+    }, [sentCounts, offer.uuid]);
 
+    // Unmounting the iframe can cancel the post, so a popup closed while sending only hides
     React.useEffect(() => {
-        if (isFormPage(pathname)) {
+        if (closed && !submitting) {
             onDone();
         }
-    }, [pathname, onDone]);
+    }, [closed, submitting, onDone]);
 
     return (
         <div
             className="microsurvey-content"
+            hidden={closed}
             data-analytics-view
             data-analytics-nudge="adoption"
             data-nudge-placement={CHANNEL}
         >
             <PutAway onClick={dismiss} />
+            <FormTarget id={FORM_TARGET} />
             {sentCounts ? (
                 <ThankYou name={userStatus.firstName} counts={sentCounts} />
             ) : (
-                <Question offer={offer} onSent={onSent} onDone={onDone} />
+                <Question
+                    offer={offer}
+                    submitting={submitting}
+                    onSubmit={onSubmit}
+                    onDone={onDone}
+                />
             )}
         </div>
     );

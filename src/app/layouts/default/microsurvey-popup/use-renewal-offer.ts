@@ -54,11 +54,16 @@ async function loadOffer(uuid: string): Promise<RenewalOffer | undefined> {
     };
 }
 
+export function useRenewalDue() {
+    const {has} = usePersonalization();
+
+    return has('role:instructor') && has('adopter:renewal_due');
+}
+
 // Defined only for a verified instructor who has not confirmed for the current school year
 export default function useRenewalOffer() {
     const {uuid} = useUserContext();
-    const {has} = usePersonalization();
-    const due = has('role:instructor') && has('adopter:renewal_due');
+    const due = useRenewalDue();
     const [offer, setOffer] = React.useState<RenewalOffer>();
 
     React.useEffect(() => {

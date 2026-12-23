@@ -9,10 +9,10 @@ import * as PC from '~/contexts/personalization';
 import * as SF from '~/models/sfapi';
 import userStatus from '~/../../test/src/data/userStatus';
 
-const STORAGE_KEY = 'renewal_popup_snoozed_until';
 const BASE_YEAR = 2026;
 const DAY = 24 * 60 * 60 * 1000;
 const uuid = 'test-uuid';
+const STORAGE_KEY = `renewal_popup_snoozed_until:${uuid}`;
 
 const mockBooks = jest.fn();
 
@@ -37,11 +37,12 @@ const cmsBooks = [
 
 function mockVisitor({
     segments = ['role:instructor', 'adopter:renewal_due'],
-    email = 'someone@example.com'
+    email = 'someone@example.com',
+    accountUuid = uuid
 } = {}) {
     jest.spyOn(UUC, 'default').mockReturnValue({
-        uuid,
-        userStatus: {...userStatus, firstName: 'Roy', email, uuid}
+        uuid: accountUuid,
+        userStatus: {...userStatus, firstName: 'Roy', email, uuid: accountUuid}
     } as unknown as ReturnType<typeof UUC.default>);
     jest.spyOn(PC, 'default').mockReturnValue({
         status: 'ready',
@@ -69,10 +70,46 @@ function show(path = '/details/books/biology-2e') {
     );
 }
 
+// Like the queue, keeps the popup it was first given
+function QueuedPopup() {
+    const [ready, Content] = useAdoptionMicrosurveyContent();
+    const queued = React.useRef<typeof Content>();
+    const navigate = useNavigate();
+
+    if (ready && !queued.current) {
+        queued.current = Content;
+    }
+    return (
+        <React.Fragment>
+            <button onClick={() => navigate('/renewal-form')}>go</button>
+            {queued.current && <queued.current onDone={onDone} />}
+        </React.Fragment>
+    );
+}
+
+function showQueued() {
+    const ui = () => (
+        <MemoryRouter initialEntries={['/']}>
+            <QueuedPopup />
+        </MemoryRouter>
+    );
+    const {rerender} = render(ui());
+
+    return () => rerender(ui());
+}
+
 async function settle() {
     await new Promise((resolve) => {
         setTimeout(resolve, 20);
     });
+}
+
+async function send() {
+    // jsdom fires the empty iframe's own load event late; it must not pass for the response
+    await settle();
+    fireEvent.submit(document.querySelector('form') as HTMLFormElement);
+    await screen.findByRole('button', {name: 'Sending...'});
+    return document.querySelector('iframe') as HTMLIFrameElement;
 }
 
 function snoozedUntil() {
@@ -236,31 +273,74 @@ describe('microsurvey-popup/adoption-content', () => {
         expect(document.querySelector('img')).toBeNull();
     });
     it('closes when they reach the renewal form some other way', async () => {
-        function QueuedPopup() {
-            const [ready, Content] = useAdoptionMicrosurveyContent();
-            const queued = React.useRef<typeof Content>();
-            const navigate = useNavigate();
-
-            if (ready && !queued.current) {
-                queued.current = Content;
-            }
-            return (
-                <React.Fragment>
-                    <button onClick={() => navigate('/renewal-form')}>go</button>
-                    {queued.current && <queued.current onDone={onDone} />}
-                </React.Fragment>
-            );
-        }
         mockVisitor();
-        render(
-            <MemoryRouter initialEntries={['/']}>
-                <QueuedPopup />
-            </MemoryRouter>
-        );
+        showQueued();
         await screen.findByRole('spinbutton');
         expect(onDone).not.toHaveBeenCalled();
         await user.click(screen.getByRole('button', {name: 'go'}));
         await waitFor(() => expect(onDone).toHaveBeenCalled());
+    });
+    it.each([
+        ['another instructor logs in', {accountUuid: 'other-uuid', email: 'other@example.com'}],
+        ['the renewal is no longer due', {segments: ['role:instructor', 'adopter:confirmed']}],
+        ['personalization fails', {segments: []}]
+    ])('closes a waiting popup when %s', async (_, visitor) => {
+        mockVisitor();
+        const update = showQueued();
+
+        await screen.findByRole('spinbutton');
+        expect(onDone).not.toHaveBeenCalled();
+        mockVisitor(visitor);
+        update();
+        await waitFor(() => expect(onDone).toHaveBeenCalled());
+        expect(document.querySelector('.microsurvey-content')?.hasAttribute('hidden')).toBe(true);
+    });
+    it('keeps the thank-you up once the renewal is no longer due', async () => {
+        mockVisitor();
+        const update = showQueued();
+
+        await screen.findByRole('spinbutton');
+        fireEvent.load(await send());
+        await screen.findByText(/About 120 students/);
+        mockVisitor({segments: ['role:instructor', 'adopter:confirmed']});
+        update();
+        await settle();
+        screen.getByText(/About 120 students/);
+        expect(onDone).not.toHaveBeenCalled();
+    });
+    it('finishes sending before it goes away', async () => {
+        mockVisitor();
+        show();
+        await screen.findByRole('spinbutton');
+        const frame = await send();
+
+        expect(screen.queryByRole('button', {name: 'Not this year'})).toBeNull();
+        expect(screen.queryByRole('link', {name: 'Something changed'})).toBeNull();
+        await user.click(screen.getByRole('button', {name: 'dismiss'}));
+        await settle();
+        expect(document.querySelector('.microsurvey-content')?.hasAttribute('hidden')).toBe(true);
+        expect(document.querySelector('iframe')).toBe(frame);
+        expect(onDone).not.toHaveBeenCalled();
+        fireEvent.load(frame);
+        await waitFor(() => expect(onDone).toHaveBeenCalled());
+        expect(snoozedUntil()).toBe(new Date(BASE_YEAR + 1, 6, 1).getTime());
+    });
+    it('thanks them for the count they sent, not a later edit', async () => {
+        mockVisitor();
+        show();
+        const input = await screen.findByRole<HTMLInputElement>('spinbutton');
+        const frame = await send();
+
+        expect(input.readOnly).toBe(true);
+        fireEvent.input(input, {target: {value: '90'}});
+        fireEvent.load(frame);
+        await screen.findByText(/About 120 students/);
+    });
+    it('does not apply one account\'s snooze to another', async () => {
+        localStorage.setItem(STORAGE_KEY, (Date.now() + DAY).toString());
+        mockVisitor({accountUuid: 'other-uuid'});
+        show();
+        await screen.findByRole('spinbutton');
     });
     it('drops the answer from sfapi when the page is gone', async () => {
         let respond: (value: unknown) => void = () => undefined;
