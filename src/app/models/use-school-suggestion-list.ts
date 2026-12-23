@@ -1,7 +1,6 @@
 import {useState, useMemo, useEffect} from 'react';
 import * as Sentry from '@sentry/react';
 import sfApiFetch from '~/models/sfapi';
-import {captureException} from '~/helpers/posthog-exceptions';
 
 export const schoolTypeValues = [
     'College/University (4)',
@@ -73,7 +72,6 @@ function reportFailure() {
     const failure = new Error('Failed to fetch schools from sfapi');
 
     Sentry.captureException(failure);
-    captureException(failure);
 }
 
 // Null means the search did not run (network failure, throttling), so nothing

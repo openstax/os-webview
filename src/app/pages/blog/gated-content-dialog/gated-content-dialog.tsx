@@ -12,26 +12,34 @@ import type {ArticleData} from '../article/article';
 import useBlogContext from '../blog-context';
 import cn from 'classnames';
 import settings from '~/helpers/window-settings';
+import {captureEvent} from '~/helpers/posthog';
 import './gated-content-dialog.scss';
 
 const formSubmitUrl = settings().gatedContentEndpoint;
 
 export default function WaitForData({articleData}: {articleData?: ArticleData}) {
-    return articleData?.gatedContent ? <GatedContentDialog /> : null;
+    return articleData?.gatedContent ? <GatedContentDialog articleData={articleData} /> : null;
 }
 
-function GatedContentDialog() {
+// The article route reuses this component from one article to the next, so the
+// view is tracked per loaded article rather than once per mount.
+function GatedContentDialog({articleData}: {articleData: ArticleData}) {
     const [Dialog, open, close] = useDialog();
     const {userModel} = useUserContext();
     const [submitted, setSubmitted] = React.useState(false);
+    const trackedArticleRef = React.useRef<ArticleData>();
 
     React.useEffect(() => {
         if (userModel?.id || submitted) {
             close();
         } else {
             open();
+            if (trackedArticleRef.current !== articleData) {
+                captureEvent('gated_content_viewed');
+                trackedArticleRef.current = articleData;
+            }
         }
-    }, [userModel, open, close, submitted]);
+    }, [userModel, open, close, submitted, articleData]);
 
     return (
         <Dialog
@@ -107,7 +115,10 @@ function GatedContentForm({
     setSubmitted: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
     const afterSubmit = React.useCallback(
-        () => setSubmitted(true),
+        () => {
+            captureEvent('gated_content_form_submitted');
+            setSubmitted(true);
+        },
         [setSubmitted]
     );
 

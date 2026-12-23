@@ -3,14 +3,19 @@ import useUserContext from '~/contexts/user';
 import trackLink from '../../track-link';
 import './thank-you-form.scss';
 import SchoolSelector from '~/components/school-selector/school-selector';
+import {getPostHogFormFields} from '~/helpers/posthog';
+
+const POSTHOG_FIELD_NAMES = ['posthog_distinct_id', 'posthog_session_id', 'page_path'];
 
 function FormWithAfterSubmit({
+    beforeSubmit,
     afterSubmit,
     responseId = 'form-response',
     children,
     ...formProps
 }: React.PropsWithChildren<
     {
+        beforeSubmit: () => void;
         afterSubmit: () => void;
         responseId?: string;
     } & React.FormHTMLAttributes<HTMLFormElement>
@@ -18,6 +23,7 @@ function FormWithAfterSubmit({
     const iframeRef = React.useRef<HTMLIFrameElement>(null);
     const onSubmit = React.useCallback(
         () => {
+            beforeSubmit();
             const iframe = iframeRef.current;
             const runAfterSubmit = () => {
                 afterSubmit();
@@ -26,7 +32,7 @@ function FormWithAfterSubmit({
 
             iframe?.addEventListener('load', runAfterSubmit);
         },
-        [afterSubmit]
+        [beforeSubmit, afterSubmit]
     );
 
     return (
@@ -74,6 +80,20 @@ export default function ThankYou({
     id?: string;
 }) {
     const {first, last, school, accountUuid} = useUserFields();
+    const postHogFieldRefs = React.useRef<
+        Partial<Record<string, HTMLInputElement | null>>
+    >({});
+    const fillPostHogFields = React.useCallback(() => {
+        const fields: Record<string, string | undefined> = getPostHogFormFields();
+
+        POSTHOG_FIELD_NAMES.forEach((name) => {
+            const input = postHogFieldRefs.current[name] as HTMLInputElement;
+            const value = fields[name];
+
+            input.value = value ?? '';
+            input.disabled = !value;
+        });
+    }, []);
     const afterSubmit = React.useCallback(() => {
         window.open(link);
         close();
@@ -90,8 +110,19 @@ export default function ThankYou({
             action={`${process.env.API_ORIGIN}/apps/cms/api/donations/thankyounote/`}
             method="post"
             className="thank-you-form"
+            beforeSubmit={fillPostHogFields}
             afterSubmit={afterSubmit}
         >
+            {POSTHOG_FIELD_NAMES.map((name) => (
+                <input
+                    key={name}
+                    type="hidden"
+                    name={name}
+                    ref={(el) => {
+                        postHogFieldRefs.current[name] = el;
+                    }}
+                />
+            ))}
             <input type="hidden" name="source" value={source} />
             {accountUuid && (
                 <input type="hidden" name="account_uuid" value={accountUuid} />
