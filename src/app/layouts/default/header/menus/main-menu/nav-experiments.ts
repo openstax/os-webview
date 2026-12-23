@@ -34,12 +34,13 @@ export function isNodeVisible(
 }
 
 /** A/B label swap for the Products dropdown, keyed by stable `key`
- *  (not the display label, so editors can rename freely). */
+ *  (not the display label, so editors can rename freely). The flag is read
+ *  only for that dropdown, since reading it enrolls the visitor. */
 export function dropdownLabel(
     node: {key?: string; name?: string},
-    productsVariant: FlagValue
+    getVariant: (flag: string) => FlagValue
 ): string {
-    if (node.key === PRODUCTS_DROPDOWN_KEY && productsVariant === 'tools') {
+    if (node.key === PRODUCTS_DROPDOWN_KEY && getVariant(NAV_PRODUCTS_LABEL_FLAG) === 'tools') {
         return TOOLS_LABEL;
     }
     return node.name ?? '';

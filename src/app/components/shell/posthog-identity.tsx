@@ -1,7 +1,7 @@
 import React from 'react';
 import useUserContext from '~/contexts/user';
 import usePersonalization, {PersonalizationData} from '~/contexts/personalization';
-import {whenPostHogLoads} from '~/helpers/posthog';
+import {resetIdentity, whenPostHogLoads} from '~/helpers/posthog';
 
 // School arrives only with the sfapi response; a sessionStorage hydration lacks
 // it, and sending null then would clear the person's school in PostHog.
@@ -29,7 +29,7 @@ export default function PostHogIdentity() {
             return whenPostHogLoads((posthog) => {
                 identifiedAs.current = undefined;
                 if (posthog.get_property('$user_state') === 'identified') {
-                    posthog.reset();
+                    resetIdentity(posthog);
                 }
             });
         }

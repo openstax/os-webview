@@ -10,7 +10,6 @@ import {useLocation} from 'react-router-dom';
 import {useDataFromSlug} from '~/helpers/page-data-utils';
 import {useExperimentReader, type FlagValue} from '~/helpers/posthog';
 import {
-    NAV_PRODUCTS_LABEL_FLAG,
     dropdownLabel,
     isNodeVisible,
     usesExperiments,
@@ -54,7 +53,7 @@ function DropdownOrMenuItem({item, getVariant}: {item: MenuItemData; getVariant:
         return null;
     }
     if ('menu' in item) {
-        const label = dropdownLabel(item, getVariant(NAV_PRODUCTS_LABEL_FLAG));
+        const label = dropdownLabel(item, getVariant);
 
         return (
             <Dropdown label={label} navAnalytics={`Main Menu (${item.name})`}>

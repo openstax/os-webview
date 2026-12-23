@@ -14,6 +14,7 @@ type PostHogClient = {
     get_property: (name: string) => unknown;
     get_distinct_id: () => string;
     get_session_id: () => string;
+    has_opted_out_capturing?: () => boolean;
     reset: () => void;
     register: (properties: Properties) => void;
 };
@@ -59,10 +60,22 @@ export function captureEvent(event: string, properties?: Properties) {
     getPostHog()?.capture(event, properties);
 }
 
+// reset() also clears registered properties, but these describe the visit, not
+// the person, so they are put back.
+const registeredProperties: Properties = {};
+
 /** Attach a property (e.g. a CMS flag cohort) to every event captured from
  *  here on, so any funnel/insight can be sliced by it without new events. */
 export function registerProperties(properties: Properties) {
+    Object.assign(registeredProperties, properties);
     getPostHog()?.register(properties);
+}
+
+export function resetIdentity(posthog: PostHogClient) {
+    posthog.reset();
+    if (Object.keys(registeredProperties).length > 0) {
+        posthog.register({...registeredProperties});
+    }
 }
 
 type PostHogFormFields = {
@@ -71,13 +84,20 @@ type PostHogFormFields = {
     page_path: string;
 };
 
+// A client that is loaded but opted out must not hand its IDs to the server.
+function getCapturingPostHog() {
+    const posthog = getPostHog();
+
+    return posthog?.has_opted_out_capturing?.() ? undefined : posthog;
+}
+
 // The CMS API strips cookies and headers, so forms whose events the CMS sends
 // post these as fields. Read at submit time: PostHog may load after the page.
 export function getPostHogFormFields(): PostHogFormFields {
     const pagePath = window.location.pathname;
 
     try {
-        const posthog = getPostHog();
+        const posthog = getCapturingPostHog();
 
         if (posthog) {
             return {

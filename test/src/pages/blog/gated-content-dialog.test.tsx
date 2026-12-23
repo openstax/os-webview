@@ -63,7 +63,7 @@ mockUseFormTarget.mockImplementation((fn) => {
     };
 });
 
-function Component({path}: {path: string}) {
+function Component({path, data = articleData}: {path: string; data?: ArticleData}) {
     return (
         <MemoryRouter
             basename="/blog"
@@ -72,7 +72,7 @@ function Component({path}: {path: string}) {
             <ShellContextProvider>
                 <MainClassContextProvider>
                     <BlogContextProvider>
-                        <GatedContentDialog articleData={articleData} />
+                        <GatedContentDialog articleData={data} />
                     </BlogContextProvider>
                 </MainClassContextProvider>
             </ShellContextProvider>
@@ -150,6 +150,17 @@ describe('blog/gated-content-dialog', () => {
 
         expect(captureEventSpy).toHaveBeenCalledTimes(1);
         expect(captureEventSpy).toHaveBeenCalledWith('gated_content_viewed');
+        mockUseUserContext.mockReturnValue(userData);
+    });
+
+    it('tracks again when the route moves to another gated article', async () => {
+        const captureEventSpy = jest.spyOn(posthog, 'captureEvent').mockImplementation(() => undefined);
+        mockUseUserContext.mockImplementation(() => ({userModel: {}}));
+        const {rerender} = render(<Component path="/blog/some-post" />);
+
+        await waitFor(() => expect(captureEventSpy).toHaveBeenCalledTimes(1));
+        rerender(<Component path="/blog/some-post" data={{...articleData, heading: 'another'}} />);
+        await waitFor(() => expect(captureEventSpy).toHaveBeenCalledTimes(2));
         mockUseUserContext.mockReturnValue(userData);
     });
 });

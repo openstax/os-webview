@@ -5,6 +5,7 @@ import {
     captureEvent,
     getPostHogFormFields,
     registerProperties,
+    resetIdentity,
     useExperimentReader,
     whenPostHogLoads
 } from '~/helpers/posthog';
@@ -19,6 +20,7 @@ type FakePostHog = {
     register: jest.Mock;
     get_distinct_id: jest.Mock;
     get_session_id: jest.Mock;
+    has_opted_out_capturing?: jest.Mock;
 };
 
 function installPostHog(overrides: Partial<FakePostHog> = {}) {
@@ -81,6 +83,13 @@ describe('posthog helper', () => {
             expect(getPostHogFormFields()).toEqual({page_path: window.location.pathname});
         });
 
+        it('returns only the page path when capturing is opted out', () => {
+            const ph = installPostHog({has_opted_out_capturing: jest.fn().mockReturnValue(true)});
+
+            expect(getPostHogFormFields()).toEqual({page_path: window.location.pathname});
+            expect(ph.get_distinct_id).not.toHaveBeenCalled();
+        });
+
         it('returns only the page path from the bootstrap stub', () => {
             const ph = installPostHog({__loaded: false});
 
@@ -127,6 +136,17 @@ describe('posthog helper', () => {
     it('registerProperties no-ops without posthog', () => {
         delete (window as unknown as {posthog?: unknown}).posthog;
         expect(() => registerProperties({streamlined_nav: true})).not.toThrow();
+    });
+
+    it('resetIdentity puts registered properties back after the reset', () => {
+        const ph = installPostHog();
+
+        registerProperties({streamlined_nav: true});
+        ph.register.mockClear();
+        resetIdentity(ph as unknown as Parameters<typeof resetIdentity>[0]);
+        expect(ph.reset).toHaveBeenCalledTimes(1);
+        expect(ph.register).toHaveBeenCalledWith({streamlined_nav: true});
+        expect(ph.reset.mock.invocationCallOrder[0]).toBeLessThan(ph.register.mock.invocationCallOrder[0]);
     });
 
     it('registerProperties forwards to posthog', () => {

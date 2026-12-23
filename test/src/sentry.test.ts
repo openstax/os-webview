@@ -95,6 +95,14 @@ describe('sentry', () => {
         });
         expect(beforeSend(eventWithFrames(ourBundle), hint)).toBeNull();
     });
+    it('does not use up a CMS endpoint on a failure that another filter drops', () => {
+        const hint = {originalException: new CmsUnreachableError('sentry-dropped/one', 'x')};
+
+        window.history.pushState({}, '', '/l/some-link');
+        expect(beforeSend(eventWithFrames(ourBundle), hint)).toBeNull();
+        window.history.pushState({}, '', '/details/books/biology-2e');
+        expect(beforeSend(eventWithFrames(ourBundle), hint)).not.toBeNull();
+    });
     describe('on Chrome or the Google app for iOS', () => {
         beforeEach(() => {
             jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(

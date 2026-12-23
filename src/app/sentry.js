@@ -99,9 +99,6 @@ function beforeSend(event, hint) {
     if (isFromOtherScripts(urls)) {
         return null;
     }
-    if (!applyCmsRules(event, hint?.originalException)) {
-        return null;
-    }
     if (urls.some(isCmsEmbed)) {
         event.tags = {...event.tags, 'cms_embed': true};
     }
@@ -135,7 +132,8 @@ function beforeSend(event, hint) {
     if (message.match(/localStorage/)) {
         event.fingerprint = ['localStorage'];
     }
-    return event;
+    // Last, so a CMS failure is marked as reported only when it is actually sent
+    return applyCmsRules(event, hint?.originalException);
 }
 
 Sentry.init({

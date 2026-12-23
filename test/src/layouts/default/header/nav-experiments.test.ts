@@ -27,17 +27,23 @@ describe('isNodeVisible', () => {
 });
 
 describe('dropdownLabel', () => {
-    it('keeps the name for non-target dropdowns', () => {
-        expect(dropdownLabel({key: 'subjects', name: 'Subjects'}, 'tools')).toBe('Subjects');
+    const tools = () => 'tools';
+    const control = () => undefined;
+
+    it('keeps the name for non-target dropdowns without reading the flag', () => {
+        const reader = jest.fn(tools);
+
+        expect(dropdownLabel({key: 'subjects', name: 'Subjects'}, reader)).toBe('Subjects');
+        expect(reader).not.toHaveBeenCalled();
     });
     it('keeps the name for the control variant', () => {
-        expect(dropdownLabel({key: PRODUCTS_DROPDOWN_KEY, name: 'Products'}, undefined)).toBe('Products');
+        expect(dropdownLabel({key: PRODUCTS_DROPDOWN_KEY, name: 'Products'}, control)).toBe('Products');
     });
     it('swaps to Tools for the target key in the tools variant', () => {
-        expect(dropdownLabel({key: PRODUCTS_DROPDOWN_KEY, name: 'Products'}, 'tools')).toBe('Tools');
+        expect(dropdownLabel({key: PRODUCTS_DROPDOWN_KEY, name: 'Products'}, tools)).toBe('Tools');
     });
     it('falls back to an empty string when name is missing', () => {
-        expect(dropdownLabel({key: 'subjects'}, undefined)).toBe('');
+        expect(dropdownLabel({key: 'subjects'}, control)).toBe('');
     });
 });
 

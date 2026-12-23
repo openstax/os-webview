@@ -18,26 +18,28 @@ import './gated-content-dialog.scss';
 const formSubmitUrl = settings().gatedContentEndpoint;
 
 export default function WaitForData({articleData}: {articleData?: ArticleData}) {
-    return articleData?.gatedContent ? <GatedContentDialog /> : null;
+    return articleData?.gatedContent ? <GatedContentDialog articleData={articleData} /> : null;
 }
 
-function GatedContentDialog() {
+// The article route reuses this component from one article to the next, so the
+// view is tracked per loaded article rather than once per mount.
+function GatedContentDialog({articleData}: {articleData: ArticleData}) {
     const [Dialog, open, close] = useDialog();
     const {userModel} = useUserContext();
     const [submitted, setSubmitted] = React.useState(false);
-    const hasTrackedRef = React.useRef(false);
+    const trackedArticleRef = React.useRef<ArticleData>();
 
     React.useEffect(() => {
         if (userModel?.id || submitted) {
             close();
         } else {
             open();
-            if (!hasTrackedRef.current) {
+            if (trackedArticleRef.current !== articleData) {
                 captureEvent('gated_content_viewed');
-                hasTrackedRef.current = true;
+                trackedArticleRef.current = articleData;
             }
         }
-    }, [userModel, open, close, submitted]);
+    }, [userModel, open, close, submitted, articleData]);
 
     return (
         <Dialog
