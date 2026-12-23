@@ -1,6 +1,5 @@
 import React from 'react';
 import * as Sentry from '@sentry/react';
-import {captureException} from '~/helpers/posthog-exceptions';
 import buildContext from '~/components/jsx-helpers/build-context';
 import useUserContext from '~/contexts/user';
 import {
@@ -52,7 +51,6 @@ function useFetchedResult(uuid: string | undefined, shouldFetch: boolean) {
                     reason instanceof Error ? reason : new Error(String(reason));
 
                 Sentry.captureException(failure);
-                captureException(failure);
                 finish();
             }
         );

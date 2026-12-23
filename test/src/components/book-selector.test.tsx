@@ -8,6 +8,7 @@ import BookSelector, {
 import {useAfterSubmit} from '~/components/book-selector/after-form-submit';
 import MemoryRouter from '~/../../test/helpers/future-memory-router';
 import {describe, it, expect} from '@jest/globals';
+import * as PostHog from '~/helpers/posthog';
 import {LanguageContextProvider} from '~/contexts/language';
 
 // Mock book data with Spanish subjects
@@ -310,6 +311,19 @@ describe('book-selector', () => {
         });
     });
 
+    it('records a selected book with a snake_case title property', async () => {
+        const captureEvent = jest.spyOn(PostHog, 'captureEvent').mockImplementation(() => undefined);
+
+        render(<Component />);
+        await screen.findByRole('searchbox');
+        await user.click(await screen.findByText('Math / Matemáticas'));
+        await user.click((await screen.findAllByRole('checkbox'))[0]);
+        expect(captureEvent).toHaveBeenCalledWith(
+            'book_selected',
+            {book_title: expect.any(String), action: 'selected'}
+        );
+        captureEvent.mockRestore();
+    });
     it('removes selected book via tag button', async () => {
         render(<Component />);
         await screen.findByRole('searchbox');

@@ -15,9 +15,10 @@ import {faTiktok} from '@fortawesome/free-brands-svg-icons/faTiktok';
 import {faThreads} from '@fortawesome/free-brands-svg-icons/faThreads';
 import {faBluesky} from '@fortawesome/free-brands-svg-icons/faBluesky';
 import {faMastodon} from '@fortawesome/free-brands-svg-icons/faMastodon';
-import * as Sentry from '@sentry/react';
 import usePortalContext from '~/contexts/portal';
+import * as Sentry from '@sentry/react';
 import {useDataFromSlug} from '~/helpers/page-data-utils';
+import {isCmsError} from '~/helpers/cms-errors';
 import './footer.scss';
 
 type FooterMenuItem = {
@@ -90,6 +91,9 @@ const FOOTER_SLUG = 'oxmenus/?placement=footer';
 function failureReason(structure: unknown) {
     const error = (structure as {error?: unknown} | null)?.error;
 
+    if (isCmsError(error)) {
+        return undefined;
+    }
     if (error instanceof Error) {
         return error.message;
     }

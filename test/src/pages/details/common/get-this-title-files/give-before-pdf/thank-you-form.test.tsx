@@ -1,9 +1,10 @@
 import React from 'react';
-import {render, screen} from '@testing-library/preact';
+import {render, screen, fireEvent} from '@testing-library/preact';
 import '@testing-library/jest-dom';
 import {IntlProvider} from 'react-intl';
 import ThankYou from '~/pages/details/common/get-this-title-files/give-before-pdf/thank-you-form';
 import * as UserContext from '~/contexts/user';
+import * as PostHog from '~/helpers/posthog';
 
 // Mock SchoolSelector to avoid needing LanguageContext and MainClassContext
 jest.mock('~/components/school-selector/school-selector', () => {
@@ -169,5 +170,77 @@ describe('ThankYou', () => {
 
         const neverMindLink = screen.getByText(/Never mind, just go to the PDF/i);
         expect(neverMindLink.getAttribute('data-track')).toBeNull();
+    });
+
+    describe('PostHog fields at submit', () => {
+        function renderForm() {
+            jest.spyOn(UserContext, 'default').mockReturnValue({
+                userModel: {}
+            } as ReturnType<typeof UserContext.default>);
+            const {container} = render(
+                <Wrapper>
+                    <ThankYou {...defaultProps} />
+                </Wrapper>
+            );
+            const form = container.querySelector('form') as HTMLFormElement;
+
+            return {form, posted: () => new window.FormData(form)};
+        }
+        const installPostHog = () => {
+            (window as unknown as {posthog?: unknown}).posthog = {
+                __loaded: true,
+                get_distinct_id: () => 'distinct-1',
+                get_session_id: () => 'session-1',
+                capture: jest.fn()
+            };
+        };
+
+        afterEach(() => {
+            delete (window as unknown as {posthog?: unknown}).posthog;
+        });
+
+        it('posts the IDs and page path', () => {
+            installPostHog();
+            const {form, posted} = renderForm();
+
+            fireEvent.submit(form);
+            expect(posted().get('posthog_distinct_id')).toBe('distinct-1');
+            expect(posted().get('posthog_session_id')).toBe('session-1');
+            expect(posted().get('page_path')).toBe(window.location.pathname);
+        });
+
+        it('posts no IDs when PostHog is not loaded', () => {
+            const {form, posted} = renderForm();
+
+            fireEvent.submit(form);
+            expect(posted().has('posthog_distinct_id')).toBe(false);
+            expect(posted().has('posthog_session_id')).toBe(false);
+            expect(posted().get('page_path')).toBe(window.location.pathname);
+        });
+
+        it('reads PostHog at submit, not at render', () => {
+            const {form, posted} = renderForm();
+
+            installPostHog();
+            fireEvent.submit(form);
+            expect(posted().get('posthog_distinct_id')).toBe('distinct-1');
+        });
+
+        it('does not capture a duplicate event', () => {
+            installPostHog();
+            jest.spyOn(window, 'open').mockImplementation(() => null);
+            const capture = jest.spyOn(PostHog, 'captureEvent');
+            const {form} = renderForm();
+
+            fireEvent.submit(form);
+            const iframe = document.querySelector('iframe') as HTMLIFrameElement;
+
+            iframe.dispatchEvent(new Event('load'));
+            expect(defaultProps.close).toHaveBeenCalled();
+            expect(capture).not.toHaveBeenCalled();
+            expect(
+                (window as unknown as {posthog: {capture: jest.Mock}}).posthog.capture
+            ).not.toHaveBeenCalled();
+        });
     });
 });

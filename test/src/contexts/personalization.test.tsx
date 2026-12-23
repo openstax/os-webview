@@ -11,7 +11,6 @@ import {
 import * as PersonalizationModel from '~/models/personalization';
 import {clearPersonalizationCache} from '~/models/personalization';
 import * as Sentry from '@sentry/react';
-import * as PostHog from '~/helpers/posthog-exceptions';
 
 jest.mock('@sentry/react', () => ({
     captureException: jest.fn(),
@@ -69,7 +68,6 @@ describe('personalization context', () => {
         jest.restoreAllMocks();
         jest.spyOn(console, 'warn').mockImplementation(() => null);
         (Sentry.captureException as jest.Mock).mockClear();
-        jest.spyOn(PostHog, 'captureException').mockImplementation(() => undefined);
     });
 
     it('defaults to loading without a provider', () => {
@@ -141,7 +139,7 @@ describe('personalization context', () => {
         await screen.findByText(/^error\|none/);
     });
 
-    it('sends a failed load to both error reporters, without the response', async () => {
+    it('sends a failed load to Sentry, without the response', async () => {
         mockUser(loggedIn);
         respondWith({...payload, v: 2});
         renderProbe();
@@ -150,7 +148,6 @@ describe('personalization context', () => {
 
         expect(reported).toBeInstanceOf(Error);
         expect(reported.message).not.toMatch(/Roy|Rice|Physics/);
-        expect(PostHog.captureException).toHaveBeenCalledWith(reported);
     });
 
     it('does not report a successful load', async () => {

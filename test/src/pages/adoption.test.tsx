@@ -8,6 +8,7 @@ import {SharedDataContextProvider} from '~/contexts/shared-data';
 import {LanguageContextProvider} from '~/contexts/language';
 import {UserContextProvider} from '~/contexts/user';
 import * as UM from '~/models/usermodel';
+import * as PostHog from '~/helpers/posthog';
 import * as CI from '~/components/contact-info/contact-info';
 import * as Renewals from '~/models/renewals';
 import HowUsing from '~/pages/adoption/how-using/how-using';
@@ -91,8 +92,11 @@ describe('adoption-form', () => {
             })
         );
         console.error = jest.fn();
+        const captureEvent = jest.spyOn(PostHog, 'captureEvent').mockImplementation(() => undefined);
         // Submit and get navigation error
         await user.click(screen.getByRole('button', {name: 'Submit'}));
+        expect(captureEvent).toHaveBeenCalledWith('adoption_form_submitted', {book_count: 1});
+        captureEvent.mockRestore();
         expect(console.error).toHaveBeenCalledWith(
             expect.stringContaining(
                 'Not implemented: HTMLFormElement.prototype.submit'
