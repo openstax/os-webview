@@ -1,0 +1,232 @@
+import React from 'react';
+import {useLocation} from 'react-router-dom';
+import useUserContext from '~/contexts/user';
+import settings from '~/helpers/window-settings';
+import useFormTarget from '~/components/form-target/form-target';
+import RenewalFields from '~/components/renewal-fields/renewal-fields';
+import {PutAway} from '../shared';
+import {snoozeForNow, snoozeForSchoolYear} from './snooze';
+import type {RenewalBook, RenewalOffer} from './use-renewal-offer';
+
+const FORM_TARGET = 'renewal-popup-target';
+const MAX_BOOKS = 3;
+const MAX_STUDENTS = 999;
+
+type Counts = Record<string, number | null>;
+
+export function isFormPage(pathname: string) {
+    return pathname === '/renewal-form' || pathname === '/adoption';
+}
+
+function BookRow({book, count, setCount}: {
+    book: RenewalBook;
+    count: number | null;
+    setCount: (name: string, count: number | null) => void;
+}) {
+    return (
+        <div className="renewal-book">
+            {book.coverUrl && <img src={book.coverUrl} alt="" />}
+            <label>
+                <strong>{book.title}</strong>
+                <span>
+                    <input
+                        type="number"
+                        min="0"
+                        max={Math.max(MAX_STUDENTS, book.students ?? 0)}
+                        value={count ?? ''}
+                        onChange={({currentTarget}) =>
+                            setCount(
+                                book.name,
+                                currentTarget.value === '' ? null : Number(currentTarget.value)
+                            )
+                        }
+                    />
+                    {' '}students per semester
+                </span>
+            </label>
+        </div>
+    );
+}
+
+function RenewalForm({offer, onSent}: {
+    offer: RenewalOffer;
+    onSent: (counts: Counts) => void;
+}) {
+    const {userStatus} = useUserContext();
+    const {books, baseYear, uuid} = offer;
+    const [counts, setCounts] = React.useState<Counts>(() =>
+        Object.fromEntries(books.map((b) => [b.name, b.students]))
+    );
+    const yesLabel = `Yes, still using ${books.length > 1 ? 'them' : 'it'}`;
+    const countsRef = React.useRef(counts);
+
+    countsRef.current = counts;
+
+    const setCount = React.useCallback(
+        (name: string, count: number | null) =>
+            setCounts((prev) => ({...prev, [name]: count})),
+        []
+    );
+    // Must keep its identity: a new one would remount the iframe being posted to
+    const afterSubmit = React.useCallback(
+        () => onSent(countsRef.current),
+        [onSent]
+    );
+    const {onSubmit, submitting, FormTarget} = useFormTarget(afterSubmit);
+
+    return (
+        <React.Fragment>
+            <FormTarget id={FORM_TARGET} />
+            <form
+                action={settings().renewalEndpoint}
+                method="post"
+                target={FORM_TARGET}
+                onSubmit={onSubmit}
+            >
+                <RenewalFields
+                    email={userStatus.email}
+                    uuid={uuid}
+                    source="popup"
+                    books={books.map(({name}) => ({
+                        name,
+                        students: counts[name]
+                    }))}
+                    year={baseYear.toString()}
+                />
+                <input type="hidden" name="first_name" value={userStatus.firstName} />
+                <input type="hidden" name="last_name" value={userStatus.lastName} />
+                <input type="hidden" name="school" value={userStatus.school} />
+                {books.map((book) => (
+                    <BookRow
+                        key={book.name}
+                        book={book}
+                        count={counts[book.name]}
+                        setCount={setCount}
+                    />
+                ))}
+                <button type="submit" disabled={submitting} data-nudge-action="confirmed">
+                    {submitting ? 'Sending...' : yesLabel}
+                </button>
+            </form>
+        </React.Fragment>
+    );
+}
+
+function ThankYou({name, counts}: {name?: string; counts: Counts}) {
+    const values = Object.values(counts);
+    // Classes can overlap between books, so only a single book gives an honest student total
+    const impact =
+        values.length === 1 && values[0]
+            ? `About ${values[0]} students each semester start class with a free textbook because of you.`
+            : 'Your students start class with free textbooks because of you.';
+
+    return (
+        <div role="status">
+            <h2>Thank you, {name}!</h2>
+            <p>{impact}</p>
+        </div>
+    );
+}
+
+function OtherAnswers({baseYear, oneTap, onDone}: {
+    baseYear: number;
+    oneTap: boolean;
+    onDone: () => void;
+}) {
+    const {pathname} = useLocation();
+    const returnTo = encodeURIComponent(`${window.location.origin}${pathname}`);
+    const formHref = `/renewal-form?from=popup&year=${baseYear}&returnTo=${returnTo}`;
+    const notThisYear = React.useCallback(() => {
+        snoozeForSchoolYear(baseYear);
+        onDone();
+    }, [baseYear, onDone]);
+
+    return (
+        <div className="other-answers">
+            <a
+                className={oneTap ? undefined : 'btn'}
+                href={formHref}
+                onClick={snoozeForNow}
+                data-nudge-action="interacted"
+            >
+                {oneTap ? 'Something changed' : 'Yes, update my books'}
+            </a>
+            <button
+                type="button"
+                className="text-button"
+                onClick={notThisYear}
+                data-nudge-action="not-this-year"
+            >
+                Not this year
+            </button>
+        </div>
+    );
+}
+
+function canAnswerInPopup(books: RenewalBook[], email?: string) {
+    return books.length > 0 && books.length <= MAX_BOOKS && Boolean(email);
+}
+
+function Question({offer, onSent, onDone}: {
+    offer: RenewalOffer;
+    onSent: (counts: Counts) => void;
+    onDone: () => void;
+}) {
+    const {userStatus} = useUserContext();
+    const {books, baseYear} = offer;
+    const oneTap = canAnswerInPopup(books, userStatus.email);
+    const subject = books.length === 1 ? books[0].title : 'OpenStax';
+
+    return (
+        <React.Fragment>
+            <h2>Hi, {userStatus.firstName}! Still teaching with {subject} this year?</h2>
+            <p>Our books are free, so hearing from you is how we fund the next one.</p>
+            {oneTap && <RenewalForm offer={offer} onSent={onSent} />}
+            <OtherAnswers baseYear={baseYear} oneTap={oneTap} onDone={onDone} />
+        </React.Fragment>
+    );
+}
+
+export default function RenewalContent({offer, onDone}: {
+    offer: RenewalOffer;
+    onDone: () => void;
+}) {
+    const {userStatus} = useUserContext();
+    const {pathname} = useLocation();
+    const [sentCounts, setSentCounts] = React.useState<Counts>();
+    const onSent = React.useCallback(
+        (counts: Counts) => {
+            snoozeForSchoolYear(offer.baseYear);
+            setSentCounts(counts);
+        },
+        [offer.baseYear]
+    );
+    const dismiss = React.useCallback(() => {
+        if (!sentCounts) {
+            snoozeForNow();
+        }
+        onDone();
+    }, [sentCounts, onDone]);
+
+    React.useEffect(() => {
+        if (isFormPage(pathname)) {
+            onDone();
+        }
+    }, [pathname, onDone]);
+
+    return (
+        <div
+            className="microsurvey-content"
+            data-analytics-view
+            data-analytics-nudge="adoption"
+            data-nudge-placement="popup"
+        >
+            <PutAway onClick={dismiss} />
+            {sentCounts ? (
+                <ThankYou name={userStatus.firstName} counts={sentCounts} />
+            ) : (
+                <Question offer={offer} onSent={onSent} onDone={onDone} />
+            )}
+        </div>
+    );
+}

@@ -71,6 +71,10 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   undefined.
 - Source of truth: Accounts owns identity and verification; sfapi owns school, adoption and Assignable
   state; the CMS owns content and flags.
+- The renewal popup (`layouts/default/microsurvey-popup/`) goes to viewers with `role:instructor` and
+  `adopter:renewal_due`, and never shows on `error`. It reads books and last year's student counts from sfapi
+  `adoptions/renewal-status` and posts to the same Pardot handler as `/renewal-form`, through a hidden iframe.
+  The page cannot see whether Pardot accepted the submission. `renewal-fields.tsx` holds the fields both forms send.
 - Guardrail: personalization data never goes on `window`, in `dataLayer`, GTM, PostHog or Sentry, or in
   storage other than the segments above. GTM tags, PostHog and CMS embeds can read anything global.
 

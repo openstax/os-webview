@@ -20,7 +20,7 @@ function Component() {
         return <div>{itemsHandled} item handled</div>;
     }
 
-    return <QueuedItem onDone={nextItem}><div /></QueuedItem>;
+    return <QueuedItem onDone={nextItem} />;
 }
 
 function MockAdoptionContent() {
