@@ -63,6 +63,10 @@ export function loadPersonalization(uuid: string) {
         const promise = sfApiFetch('personalization', '', {
             withCredentials: true
         }).then((payload) => {
+            // sfApiFetch resolves null when the request fails or the body is not JSON
+            if (payload === null) {
+                throw new Error('Personalization request failed');
+            }
             if (!isPersonalization(payload)) {
                 throw new Error('Unusable personalization response');
             }
