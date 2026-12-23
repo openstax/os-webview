@@ -110,7 +110,10 @@ function LoggedInContactInfo() {
             {fields.map(([name, value]) => (
                 <HiddenField key={name} name={name} value={value} />
             ))}
-            <SchoolOnFile school={userModel?.accountsModel?.school_name} />
+            <SchoolOnFile
+                school={userModel?.accountsModel?.school_name}
+                requestedSchool={userModel?.accountsModel?.requested_school_name}
+            />
         </React.Fragment>
     );
 }

@@ -27,6 +27,7 @@ export type AccountsUserModel = {
   last_name: string;
   email?: string;
   school_name: string;
+  requested_school_name?: string | null;
   school_type: string;
   school_location: string;
   self_reported_role: string;

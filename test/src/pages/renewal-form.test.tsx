@@ -63,6 +63,17 @@ describe('renewal-form', () => {
         render(<Component />);
         screen.getByRole('button');
     });
+    it('shows a pending school change without posting it', () => {
+        // @ts-expect-error missing properties
+        jest.spyOn(UUC, 'default').mockReturnValue({
+            userModel,
+            userStatus: {...userStatus, school: 'Test University', requestedSchool: 'Texas Tech'}
+        });
+        render(<Component />);
+
+        screen.getByText('Texas Tech');
+        expect(document.querySelector<HTMLInputElement>('[name="school"]')?.value).toBe('Test University');
+    });
     it('initializes with existing adoptions', async () => {
         // @ts-expect-error missing properties
         jest.spyOn(UUC, 'default').mockReturnValue(userContextDefault);
