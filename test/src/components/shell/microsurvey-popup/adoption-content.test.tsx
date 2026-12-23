@@ -6,6 +6,7 @@ import MemoryRouter from '~/../../test/helpers/future-memory-router';
 import useAdoptionMicrosurveyContent from '~/layouts/default/microsurvey-popup/adoption-content';
 import * as UUC from '~/contexts/user';
 import * as PC from '~/contexts/personalization';
+import * as PostHog from '~/helpers/posthog';
 import * as SF from '~/models/sfapi';
 import userStatus from '~/../../test/src/data/userStatus';
 
@@ -324,6 +325,22 @@ describe('microsurvey-popup/adoption-content', () => {
         fireEvent.load(frame);
         await waitFor(() => expect(onDone).toHaveBeenCalled());
         expect(snoozedUntil()).toBe(new Date(BASE_YEAR + 1, 6, 1).getTime());
+    });
+    it('tells PostHog once, when the submission finishes', async () => {
+        const captureEvent = jest.spyOn(PostHog, 'captureEvent').mockImplementation(() => undefined);
+
+        mockVisitor();
+        show();
+        await screen.findByRole('spinbutton');
+        const frame = await send();
+
+        expect(captureEvent).not.toHaveBeenCalled();
+        fireEvent.load(frame);
+        await screen.findByText(/About 120 students/);
+        expect(captureEvent.mock.calls).toEqual([
+            ['renewal_submitted', {book_count: 1}] // eslint-disable-line camelcase
+        ]);
+        captureEvent.mockRestore();
     });
     it('thanks them for the count they sent, not a later edit', async () => {
         mockVisitor();

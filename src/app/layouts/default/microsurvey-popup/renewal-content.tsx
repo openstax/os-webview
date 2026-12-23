@@ -2,6 +2,7 @@ import React from 'react';
 import {useLocation} from 'react-router-dom';
 import useUserContext from '~/contexts/user';
 import settings from '~/helpers/window-settings';
+import {captureEvent} from '~/helpers/posthog';
 import useFormTarget from '~/components/form-target/form-target';
 import RenewalFields from '~/components/renewal-fields/renewal-fields';
 import {PutAway} from '../shared';
@@ -187,12 +188,16 @@ function Question({offer, submitting, onSubmit, onDone}: {
     );
 }
 
-function useSubmission({uuid, baseYear}: RenewalOffer) {
+function useSubmission({uuid, baseYear, books}: RenewalOffer) {
+    const bookCount = books.length;
     const [posted, setPosted] = React.useState<Counts>();
     // Must keep its identity: a new one would remount the iframe being posted to
     const afterSubmit = React.useCallback(
-        () => snoozeForSchoolYear(uuid, baseYear),
-        [uuid, baseYear]
+        () => {
+            captureEvent('renewal_submitted', {'book_count': bookCount});
+            snoozeForSchoolYear(uuid, baseYear);
+        },
+        [uuid, baseYear, bookCount]
     );
     const {onSubmit: startSubmit, submitting, FormTarget} = useFormTarget(afterSubmit);
     const onSubmit = React.useCallback(
