@@ -133,6 +133,11 @@ describe('microsurvey-popup/adoption-content', () => {
         expect(form.target).toBe(frame.name);
         expect(fieldValue('accounts_uuid')).toBe(uuid);
         expect(fieldValue('application_source')).toBe('popup');
+        expect(fieldValue('tracking_parameters')).toBe(
+            `${window.location.origin}/details/books/biology-2e?from=popup-one-tap`
+        );
+        expect(form.closest('[data-analytics-nudge="adoption"]')?.getAttribute('data-nudge-placement'))
+            .toBe('popup-one-tap');
         expect(JSON.parse(fieldValue('adoption_json') as string)).toEqual({
             Books: [
                 {name: 'Biology', students: 120, language: 'English', baseYear: '2026'}

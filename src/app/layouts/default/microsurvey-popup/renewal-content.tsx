@@ -9,6 +9,8 @@ import {snoozeForNow, snoozeForSchoolYear} from './snooze';
 import type {RenewalBook, RenewalOffer} from './use-renewal-offer';
 
 const FORM_TARGET = 'renewal-popup-target';
+// Marks this popup's views, clicks and Salesforce adoptions apart from the full form's
+const CHANNEL = 'popup-one-tap';
 const MAX_BOOKS = 3;
 const MAX_STUDENTS = 999;
 
@@ -53,6 +55,7 @@ function RenewalForm({offer, onSent}: {
     onSent: (counts: Counts) => void;
 }) {
     const {userStatus} = useUserContext();
+    const {pathname} = useLocation();
     const {books, baseYear, uuid} = offer;
     const [counts, setCounts] = React.useState<Counts>(() =>
         Object.fromEntries(books.map((b) => [b.name, b.students]))
@@ -87,6 +90,7 @@ function RenewalForm({offer, onSent}: {
                     email={userStatus.email}
                     uuid={uuid}
                     source="popup"
+                    trackingUrl={`${window.location.origin}${pathname}?from=${CHANNEL}`}
                     books={books.map(({name}) => ({
                         name,
                         students: counts[name]
@@ -219,7 +223,7 @@ export default function RenewalContent({offer, onDone}: {
             className="microsurvey-content"
             data-analytics-view
             data-analytics-nudge="adoption"
-            data-nudge-placement="popup"
+            data-nudge-placement={CHANNEL}
         >
             <PutAway onClick={dismiss} />
             {sentCounts ? (

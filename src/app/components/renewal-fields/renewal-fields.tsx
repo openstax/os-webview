@@ -18,16 +18,17 @@ function adoptionJson(books: ReportedBook[], year?: string) {
 }
 
 // The hidden inputs the renewal form handler expects, whichever form posts to it
-export default function RenewalFields({email, uuid, source, books, year}: {
+export default function RenewalFields({email, uuid, source, trackingUrl, books, year}: {
     email?: string;
     uuid?: string;
     source: string;
+    trackingUrl?: string;
     books: ReportedBook[];
     year?: string;
 }) {
     return (
         <React.Fragment>
-            <TrackingParameters source={source} />
+            <TrackingParameters source={source} url={trackingUrl} />
             <input type="hidden" name="email" value={email} />
             <input
                 type="hidden"
