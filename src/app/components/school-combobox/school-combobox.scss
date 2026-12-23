@@ -1,0 +1,52 @@
+@import 'pattern-library/core/pattern-library/headers';
+
+.school-combobox {
+    .school-suggestions {
+        height: 0;
+        overflow: visible;
+        position: relative;
+        z-index: 2;
+    }
+
+    .school-suggestion-box {
+        @include set-font(helper-label);
+
+        background-color: ui-color(white);
+        box-shadow: 0 0.1rem 0.3rem 0.2rem rgba(os-color(gray), 0.1);
+        color: text-color(normal);
+        font-weight: normal;
+        max-height: 28rem;
+        overflow: auto;
+        text-align: left;
+    }
+
+    .search-status:not(:empty) {
+        padding: 0.75rem 1rem;
+    }
+
+    .school-option {
+        background-color: ui-color(white);
+        cursor: pointer;
+        padding: 0.75rem 1rem;
+
+        @include width-up-to($phone-max) {
+            padding: 1.2rem 1rem;
+        }
+
+        &.active {
+            background-color: ui-color(page-bg);
+        }
+
+        &.unlisted {
+            border-top: thin solid ui-color(form-border);
+            bottom: 0;
+            color: text-color(link);
+            position: sticky;
+        }
+    }
+
+    .place {
+        display: block;
+        opacity: 0.8;
+    }
+}

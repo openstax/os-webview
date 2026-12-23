@@ -81,7 +81,8 @@ describe('give-before-other', () => {
                 </MemoryRouter>
             </LanguageContextProvider>
         );
-        expect(screen.getAllByRole('textbox')).toHaveLength(5);
+        expect(screen.getAllByRole('textbox')).toHaveLength(4);
+        screen.getByRole('combobox', {name: 'School name'});
         screen.getByText('Send us a thank you note');
     });
 });

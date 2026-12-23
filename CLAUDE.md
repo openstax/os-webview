@@ -107,12 +107,25 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   cookie-authenticated writes only from its named frontend origins, on its browser-facing routes.
   Local development (localhost) gets no sfapi data: CORS allows only each environment's own openstax.org
   origins (production sfapi allows only the apex; dev sfapi allows dev, qa and staging).
-- The school autocomplete (`src/app/models/use-school-suggestion-list.ts`) reads sfapi
-  `GET /api/v1/schools?name=` through `sfApiFetch`, with a 3-character minimum and a 300 ms debounce.
-  There is no CMS fallback: a 404, a 429 or `null` all give an empty list, and only `null` (a network
-  failure) is reported to Sentry. sfapi adds `total_school_enrollment` for openstax.org
-  origins; it becomes a string for the form's hidden field, or empty. The separatemap page still uses
-  the CMS schools endpoint through `query-schools.ts`.
+- School search (`src/app/models/use-school-suggestion-list.ts`) reads sfapi `GET /api/v1/schools?name=`
+  through `sfApiFetch`, with a 3-character minimum and a 200 ms debounce. sfapi returns at most 50 schools,
+  prefix matches first, and does not say when it left some out. An answer with fewer than 50 is complete, so
+  the hook filters it locally for longer queries instead of asking again (sfapi throttles this route per IP).
+  The hook's `status` is `idle | loading | ready | error`. A 404 is `ready` with no schools. A 429 or a
+  network failure is `error`, and only the network failure is reported to Sentry. There is no CMS
+  fallback. sfapi adds `total_school_enrollment` for openstax.org origins; it becomes a string for the form's
+  hidden field, or empty. The separatemap page still uses the CMS schools endpoint through `query-schools.ts`.
+- Every form with a school field uses `src/app/components/school-combobox/`: interest, adoption and gated
+  blog content (through `ContactInfo`), the thank-you note, and the partner info request. The "We don't have
+  that school" questions open only after the visitor leaves the field or picks "Not in the list?", and never
+  while a search is running. Until the name is resolved the input is invalid, so a form cannot be submitted
+  without the school type and location. Typing a listed name in full selects that school only when one
+  school has the name; when several do, the visitor has to pick one or say theirs is not listed.
+- Logged-in visitors on the adoption and renewal forms see `src/app/components/school-on-file/` instead of a
+  school field. It links to the Accounts profile, the one place a person changes their school, because
+  Salesforce files an adoption under the school on the person's Contact and ignores the `school` a form
+  sends. For a Contact, Accounts records the change for staff review, and its next sync from Salesforce can
+  show the old school again until the Contact is updated.
 
 ### Code Splitting
 - `src/app/helpers/jit-load.tsx` — lazy loading wrapper using `React.lazy` + `Suspense`

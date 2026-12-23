@@ -1,60 +1,246 @@
 import React from 'react';
-import {render, waitFor} from '@testing-library/preact';
+import {render, screen, waitFor, fireEvent} from '@testing-library/preact';
+import userEvent from '@testing-library/user-event';
+import '@testing-library/jest-dom';
 import SchoolSelector from '~/components/school-selector/school-selector';
 import {LanguageContextProvider} from '~/contexts/language';
-import * as UMS from '~/models/use-school-suggestion-list';
+import * as SFAPI from '~/models/sfapi';
 
+jest.mock('@sentry/react', () => ({captureException: jest.fn()}));
 jest.mock('~/helpers/main-class-hooks', () => ({
     useMainSticky: () => jest.fn()
 }));
 
+const schools = [
+    {id: '1', name: 'Rice High School', type: 'High School', country: 'United States', state: 'Texas', city: 'Altair'},
+    {id: '2', name: 'Rice High School', type: 'K-12 School', country: 'United States', state: 'Texas', city: 'Rice'},
+    {
+        id: '3', name: 'Rice University', type: 'College/University (4)', country: 'United States',
+        state: 'Texas', city: 'Houston', total_school_enrollment: 8000 // eslint-disable-line camelcase
+    }
+];
+const notFound = /We don't have that school/;
+
+async function searchSchools(_type: string, specifier = '') {
+    const query = decodeURIComponent(specifier.replace('?name=', ''));
+    const matches = schools.filter((s) => s.name.toLowerCase().includes(query));
+
+    return matches.length ? {schools: matches} : {code: 404, detail: 'No schools found.'};
+}
+
 describe('school-selector', () => {
-    afterEach(() => {
-        jest.restoreAllMocks();
-        jest.useRealTimers();
+    const user = userEvent.setup();
+    let sfApiFetch: jest.SpyInstance;
+
+    beforeEach(() => {
+        sfApiFetch = jest.spyOn(SFAPI, 'default').mockImplementation(searchSchools);
     });
-    it('restores focus to the active element when school info appears', () => {
-        jest.useFakeTimers();
-        jest.spyOn(document, 'hasFocus').mockReturnValue(true);
-        jest.spyOn(UMS, 'default').mockReturnValue({
-            schoolNames: [],
-            schoolIsOk: false,
-            selectedSchool: null
-        } as any); // eslint-disable-line @typescript-eslint/no-explicit-any
+    afterEach(() => jest.restoreAllMocks());
+
+    function renderSelector(initialValue?: string, onKeyDown?: () => void, onSubmit?: () => void) {
         render(
             <LanguageContextProvider>
-                <SchoolSelector initialValue="Rice University" />
+                <div onKeyDown={onKeyDown}>
+                    <form onSubmit={onSubmit}>
+                        <SchoolSelector initialValue={initialValue} />
+                        <button>after</button>
+                    </form>
+                </div>
             </LanguageContextProvider>
         );
+        return screen.getByRole<HTMLInputElement>('combobox', {name: 'School name'});
+    }
+    function hiddenValue(name: string) {
+        return document.querySelector<HTMLInputElement>(`input[type="hidden"][name="${name}"]`)?.value;
+    }
 
-        const active = document.activeElement as HTMLElement;
-        const focusSpy = jest.spyOn(active, 'focus');
+    it('says it is searching, and never asks for details, while the visitor types', async () => {
+        const input = renderSelector();
 
-        jest.advanceTimersByTime(40);
-        expect(focusSpy).toHaveBeenCalled();
+        await user.type(input, 'Zzzz');
+        expect(screen.getByRole('status')).toHaveTextContent('Searching for schools');
+        expect(screen.queryByText(notFound)).toBeNull();
+        await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('No matching schools found'));
+        expect(screen.queryByText(notFound)).toBeNull();
+        expect(input.validationMessage).toBeTruthy();
     });
-    it('sets a hidden field when there is a selected school', async () => {
-        jest.spyOn(UMS, 'default').mockReturnValue({
-            schoolNames: ['one'],
-            schoolIsOk: true,
-            selectedSchool: {
-                location: 'loc',
-                // eslint-disable-next-line camelcase
-                total_school_enrollment: '',
-                type: 'college'
-            }
-        } as any); // eslint-disable-line @typescript-eslint/no-explicit-any
-        render(
-            <LanguageContextProvider>
-                <SchoolSelector />
-            </LanguageContextProvider>
+
+    it('tells same-named schools apart and submits the one that was clicked', async () => {
+        const input = renderSelector();
+
+        await user.type(input, 'rice');
+        await user.click(await screen.findByRole('option', {name: /Rice High School.*Rice, Texas/}));
+        expect(input.value).toBe('Rice High School');
+        expect(hiddenValue('school_type')).toBe('K-12 School');
+        expect(screen.queryByRole('option')).toBeNull();
+        expect(screen.queryByText(notFound)).toBeNull();
+        expect(input.validity.valid).toBe(true);
+    });
+
+    it('asks for more of the name when there are too many matches to list', async () => {
+        const many = Array.from({length: 50}, (_, i) => ({...schools[2], id: `${i}`, name: `Rice ${i}`}));
+
+        sfApiFetch.mockResolvedValue({schools: many});
+        await user.type(renderSelector(), 'rice');
+        await screen.findByRole('option', {name: /Rice 49/});
+        expect(screen.getByRole('status')).toHaveTextContent('Keep typing to narrow the list');
+    });
+
+    it('selects with the keyboard', async () => {
+        const input = renderSelector();
+
+        await user.type(input, 'rice');
+        await screen.findByRole('option', {name: /University/});
+        await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+        expect(input.getAttribute('aria-activedescendant')).toBe(
+            screen.getByRole('option', {name: /University/}).id
         );
+        await user.keyboard('{Enter}');
+        expect(input.value).toBe('Rice University');
+        expect(hiddenValue('school_total_enrollment')).toBe('8000');
+        expect(hiddenValue('school_location')).toBe('Domestic');
+    });
 
-        const selector = '[name="school_type"]';
+    it('selects an exactly typed name when the visitor leaves the field', async () => {
+        const input = renderSelector();
 
-        await waitFor(() => expect(document.querySelector<HTMLInputElement>(selector)).toBeTruthy());
-        const schoolType = document.querySelector<HTMLInputElement>(selector);
+        await user.type(input, 'rice university');
+        await screen.findByRole('option', {name: /University.*Houston/});
+        await user.tab();
+        expect(hiddenValue('school_type')).toBe('College/University (4)');
+        expect(screen.queryByRole('option')).toBeNull();
+        expect(screen.queryByText(notFound)).toBeNull();
+    });
 
-        expect(schoolType?.value).toBe('college');
+    it('asks for details once the visitor uses an unlisted name, and stops when they pick a school', async () => {
+        const input = renderSelector();
+
+        await user.type(input, 'My School');
+        await user.click(await screen.findByRole('option', {name: /Use “My School”/}));
+        await screen.findByText(notFound);
+        expect(input.validity.valid).toBe(true);
+
+        await user.clear(input);
+        await user.type(input, 'rice');
+        expect(screen.queryByText(notFound)).toBeNull();
+        await user.click(await screen.findByRole('option', {name: /University/}));
+        expect(screen.queryByText(notFound)).toBeNull();
+    });
+
+    it('waits for the search before asking a visitor who left early', async () => {
+        const input = renderSelector();
+
+        await user.type(input, 'My School');
+        await user.tab();
+        expect(screen.queryByText(notFound)).toBeNull();
+        expect(input.validationMessage).toMatch(/Searching/);
+        await screen.findByText(notFound);
+    });
+
+    it('asks about names too short to search for', async () => {
+        const input = renderSelector();
+
+        await user.type(input, 'UT');
+        expect(screen.getByRole('status')).toHaveTextContent('Type at least 3 letters');
+        await user.tab();
+        await screen.findByText(notFound);
+        expect(sfApiFetch).not.toHaveBeenCalled();
+    });
+
+    it('does not claim a school is missing when the search failed', async () => {
+        sfApiFetch.mockResolvedValue(null);
+        const input = renderSelector();
+
+        await user.type(input, 'Rice');
+        await user.tab();
+        await screen.findByText(/School search isn't working right now. Please/);
+        expect(screen.queryByText(notFound)).toBeNull();
+    });
+
+    it('recognizes the school from the profile', async () => {
+        renderSelector('Rice University');
+        await waitFor(() => expect(hiddenValue('school_type')).toBe('College/University (4)'));
+        expect(screen.queryByRole('option')).toBeNull();
+    });
+
+    it('closes on Escape without letting a surrounding dialog see it, and reopens on ArrowDown', async () => {
+        const onKeyDown = jest.fn();
+        const input = renderSelector('', onKeyDown);
+
+        await user.type(input, 'rice');
+        await screen.findByRole('option', {name: /University/});
+        onKeyDown.mockClear();
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('option')).toBeNull();
+        expect(onKeyDown).not.toHaveBeenCalled();
+        await user.keyboard('{ArrowDown}');
+        await screen.findByRole('option', {name: /University/});
+    });
+
+    it('makes the visitor choose when several schools have the name they typed', async () => {
+        const input = renderSelector();
+
+        await user.type(input, 'rice high school');
+        await screen.findByRole('option', {name: /Altair/});
+        await user.keyboard('{Enter}');
+        await screen.findByRole('option', {name: /Altair/});
+        await user.tab();
+        expect(input.validationMessage).toMatch(/Choose your school/);
+        expect(hiddenValue('school_type')).toBeFalsy();
+        expect(screen.queryByText(notFound)).toBeNull();
+
+        await user.click(input);
+        await user.keyboard('{ArrowDown}');
+        await user.click(await screen.findByRole('option', {name: /Rice High School.*Rice, Texas/}));
+        expect(hiddenValue('school_type')).toBe('K-12 School');
+        expect(input.validity.valid).toBe(true);
+    });
+
+    it('believes a visitor who says their school is not the listed one of the same name', async () => {
+        const input = renderSelector();
+
+        await user.type(input, 'Rice University');
+        await user.click(await screen.findByRole('option', {name: /Use “Rice University”/}));
+        await screen.findByText(notFound);
+        expect(input.validity.valid).toBe(true);
+
+        await user.type(input, '{Backspace}y');
+        await waitFor(() => expect(hiddenValue('school_type')).toBe('College/University (4)'));
+        expect(screen.queryByText(notFound)).toBeNull();
+    });
+
+    it('reopens the same list after a pick, without searching again', async () => {
+        const input = renderSelector();
+
+        await user.type(input, 'rice');
+        await user.click(await screen.findByRole('option', {name: /Altair/}));
+        await user.click(input);
+        await user.keyboard('{ArrowDown}');
+        expect(hiddenValue('school_type')).toBe('High School');
+        await user.click(await screen.findByRole('option', {name: /University/}));
+        expect(input.value).toBe('Rice University');
+        expect(hiddenValue('school_type')).toBe('College/University (4)');
+        expect(sfApiFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('finishes an unlisted name on Enter instead of submitting', async () => {
+        const onSubmit = jest.fn((e?: Event) => e?.preventDefault());
+        const input = renderSelector('', undefined, onSubmit as () => void);
+
+        await user.type(input, 'My School');
+        await screen.findByRole('option', {name: /Use “My School”/});
+        await user.keyboard('{Enter}');
+        expect(onSubmit).not.toHaveBeenCalled();
+        await screen.findByText(notFound);
+    });
+
+    it('does not treat switching windows as leaving the field', async () => {
+        const input = renderSelector();
+
+        await user.type(input, 'My School');
+        await screen.findByRole('option', {name: /Use “My School”/});
+        fireEvent(input, new FocusEvent('focusout', {bubbles: true}));
+        screen.getByRole('option', {name: /Use “My School”/});
+        expect(screen.queryByText(notFound)).toBeNull();
     });
 });

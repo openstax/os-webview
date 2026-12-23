@@ -9,11 +9,10 @@ import * as FT from '~/components/form-target/form-target';
 import sfBooks from '~/../../test/src/data/sf-all-books';
 import InfoRequestForm from '~/pages/partners/partner-details/info-request-form/info-request-form';
 import {SearchContextProvider} from '~/pages/partners/search-context';
-import {
-    useAcceptValue,
-    useSetValueFromTarget,
-    useDoSubmit
-} from '~/pages/partners/partner-details/info-request-form/school-selector';
+import {useDoSubmit} from '~/pages/partners/partner-details/info-request-form/school-selector';
+
+// The page's layout provides the context this hook needs
+jest.mock('~/helpers/main-class-hooks', () => ({useMainSticky: jest.fn()}));
 
 async function renderForm() {
     render(
@@ -53,7 +52,7 @@ describe('partners/info-rquest-form', () => {
     it('renders form and accepts input', async () => {
         mockPC.mockReturnValue(mockPC1);
         renderForm();
-        const select = screen.getByRole('combobox');
+        const [select] = screen.getAllByRole('combobox');
 
         await user.click(select);
 
@@ -102,32 +101,6 @@ describe('partners/info-rquest-form', () => {
 });
 
 describe('school-selector utilities', () => {
-    it('useAcceptValue sets a value', () => {
-        const setValue = jest.fn();
-
-        function Component() {
-            const accept = useAcceptValue(setValue);
-
-            accept({value: 'a value'});
-            return null;
-        }
-
-        render(<Component />);
-        expect(setValue).toHaveBeenCalledWith('a value');
-    });
-    it('useSetValueFromTarget sets a value', () => {
-        const setValue = jest.fn();
-
-        function Component() {
-            const accept = useSetValueFromTarget(setValue);
-
-            accept({target: {value: 'a value'}} as unknown as React.ChangeEvent<HTMLInputElement>);
-            return null;
-        }
-
-        render(<Component />);
-        expect(setValue).toHaveBeenCalledWith('a value');
-    });
     it('useDoSubmit calls form.submit and afterSubmit', () => {
         const form = {submit: jest.fn()} as unknown as HTMLFormElement;
         const afterSubmit = jest.fn();

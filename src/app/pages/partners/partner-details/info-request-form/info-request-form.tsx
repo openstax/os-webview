@@ -165,9 +165,6 @@ function CountrySelector() {
 
 function Page2() {
     const {userModel, userStatus} = useUserContext();
-    const [school, setSchool] = React.useState(
-        userModel?.accountsModel?.school_name ?? ''
-    );
 
     return (
         <div className="form-page">
@@ -178,7 +175,7 @@ function Page2() {
             <p>All fields are required</p>
             <div className="grid">
                 <RoleSelector />
-                <SchoolSelector value={school} setValue={setSchool} />
+                <SchoolSelector initialValue={userModel?.accountsModel?.school_name} />
                 <FormInput
                     label="Number of students you're teaching this year"
                     inputProps={{

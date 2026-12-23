@@ -4,6 +4,7 @@ import linkHelper from '~/helpers/link';
 import useUserContext from '~/contexts/user';
 import useAdoptions, {Adoption} from '~/models/renewals';
 import YearSelector from '~/components/year-selector/year-selector';
+import SchoolOnFile from '~/components/school-on-file/school-on-file';
 import TrackingParameters from '~/components/tracking-parameters/tracking-parameters';
 import {WindowWithSettings} from '~/helpers/window-settings';
 // -- We'll be trying to do this for the next release.
@@ -229,7 +230,8 @@ function TheForm() {
                     name="last_name"
                     value={lastName}
                 />
-                <FixedField label="School name" name="school" value={school} />
+                <input type="hidden" name="school" value={school} />
+                <SchoolOnFile school={school} />
             </div>
             {adoptions ? (
                 <React.Fragment>
