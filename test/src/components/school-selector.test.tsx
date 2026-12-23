@@ -77,6 +77,15 @@ describe('school-selector', () => {
         expect(input.validity.valid).toBe(true);
     });
 
+    it('asks for more of the name when there are too many matches to list', async () => {
+        const many = Array.from({length: 50}, (_, i) => ({...schools[2], id: `${i}`, name: `Rice ${i}`}));
+
+        sfApiFetch.mockResolvedValue({schools: many});
+        await user.type(renderSelector(), 'rice');
+        await screen.findByRole('option', {name: /Rice 49/});
+        expect(screen.getByRole('status')).toHaveTextContent('Keep typing to narrow the list');
+    });
+
     it('selects with the keyboard', async () => {
         const input = renderSelector();
 
@@ -184,7 +193,7 @@ describe('school-selector', () => {
 
         await user.type(input, 'My School');
         await screen.findByRole('option', {name: /Use “My School”/});
-        fireEvent.blur(input);
+        fireEvent(input, new FocusEvent('focusout', {bubbles: true}));
         screen.getByRole('option', {name: /Use “My School”/});
         expect(screen.queryByText(notFound)).toBeNull();
     });

@@ -222,6 +222,20 @@ describe('models/use-school-suggestion-list', () => {
         screen.getByText(2);
     });
 
+    it('ignores the failure of an earlier query', async () => {
+        const resolvers: Record<string, (body: unknown) => void> = {};
+
+        jest.spyOn(SFAPI, 'default').mockImplementation(
+            (_type, query = '') => new Promise((resolve) => {resolvers[query] = resolve;})
+        );
+        const {rerender} = render(<Component searchTerm="Alpha" />);
+
+        await settle();
+        rerender(<Component searchTerm="Beta" />);
+        await act(async () => resolvers['?name=alpha'](null));
+        expectStatus('loading');
+    });
+
     it('describes where each school is', async () => {
         stubSfapi({
             schools: [

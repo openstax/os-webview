@@ -96,8 +96,10 @@ function useValidationMessage(field: SchoolField, ref: React.RefObject<HTMLInput
     const customMessage = field.isUnresolved ? unresolvedMessage : '';
 
     React.useLayoutEffect(() => {
-        ref.current?.setCustomValidity(customMessage);
-        setValidationMessage(ref.current?.validationMessage ?? '');
+        const input = ref.current as HTMLInputElement;
+
+        input.setCustomValidity(customMessage);
+        setValidationMessage(input.validationMessage);
     }, [ref, customMessage, field.value]);
 
     return validationMessage;
@@ -107,10 +109,10 @@ function useCombobox(field: SchoolField) {
     const [isOpen, setIsOpen] = React.useState(false);
     const items = useItems(field);
     const close = () => setIsOpen(false);
-    const accept = (item?: Item) => {
+    const accept = (item: Item) => {
         if (item === UNLISTED) {
             field.commit();
-        } else if (item) {
+        } else {
             field.choose(item);
         }
         close();
@@ -123,7 +125,8 @@ function useCombobox(field: SchoolField) {
     });
     const isExpanded = isOpen && field.value.trim() !== '';
 
-    React.useEffect(() => setActiveIndex(-1), [items, setActiveIndex]);
+    // Before the next key press, so Enter cannot act on a row that is gone
+    React.useLayoutEffect(() => setActiveIndex(-1), [items, setActiveIndex]);
 
     // An unfinished name must not submit the form, but Enter does finish it.
     const finishOnEnter = (event: React.KeyboardEvent) => {
