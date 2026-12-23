@@ -57,7 +57,12 @@ All state management uses React Context (no Redux). Key contexts in `src/app/con
 `usePersonalization()` returns `{status, data, has(segment)}`; `status` is `loading | anonymous | ready | error`.
 The provider sits directly inside the User provider and reads `GET /api/v1/personalization` from sfapi
 (`models/personalization.ts`, via `sfApiFetch(..., {withCredentials: true})`). Only contract `v: 1` payloads
-are accepted; any other version, a null, or a failed request is `error`.
+are accepted; any other version, a null, or a failed request is `error`. They reach Sentry as two issues:
+  "Personalization request failed" (the request never completed or the body was not JSON) and "Unusable
+  personalization response" (sfapi answered with JSON that is not contract v1, which means sfapi changed). The
+  first is mostly dropped connections and visitors leaving the page, but an sfapi outage lands there too: sfapi's
+  error pages carry no CORS headers, so the browser reports them as network errors and hides the status. Don't
+  archive it as noise; a jump in users affected is the frontend's only sign that sfapi is down.
 - Anonymous visitors get `anonymous` and no request. Logged-in visitors trigger one request per page load,
   shared by every consumer and keyed by the user's uuid, so a different login refetches.
 - sessionStorage holds only `{uuid, audience, segments, v, savedAt}` (10-minute TTL) so a reload paints
