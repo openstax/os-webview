@@ -99,6 +99,11 @@ are accepted; any other version, a null, or a failed request is `error`.
   that school" questions open only after the visitor leaves the field or picks "Not in the list?", and never
   while a search is running. Until the name is resolved the input is invalid, so a form cannot be submitted
   without the school type and location.
+- Logged-in visitors on the adoption and renewal forms see `src/app/components/school-on-file/` instead of a
+  school field. It links to the Accounts profile, the one place a person changes their school, because
+  Salesforce files an adoption under the school on the person's Contact and ignores the `school` a form
+  sends. For a Contact, Accounts records the change for staff review, and its next sync from Salesforce can
+  show the old school again until the Contact is updated.
 
 ### Code Splitting
 - `src/app/helpers/jit-load.tsx` — lazy loading wrapper using `React.lazy` + `Suspense`

@@ -17,6 +17,7 @@ import useFormTarget from '~/components/form-target/form-target';
 import TrackingParameters from '~/components/tracking-parameters/tracking-parameters';
 import useUserContext from '~/contexts/user';
 import type {UserModelType} from '~/models/usermodel';
+import SchoolOnFile from '~/components/school-on-file/school-on-file';
 import useAdoptions from '~/models/renewals';
 import {useIntl} from 'react-intl';
 import {assertDefined} from '~/helpers/data';
@@ -98,7 +99,7 @@ function hiddenContactFields(userModel: UserModelType) {
     ] as [string, string][];
 }
 
-function HiddenContactInfo() {
+function LoggedInContactInfo() {
     const {userModel} = useUserContext();
 
     const fields = hiddenContactFields(assertDefined(userModel));
@@ -108,6 +109,7 @@ function HiddenContactInfo() {
             {fields.map(([name, value]) => (
                 <HiddenField key={name} name={name} value={value} />
             ))}
+            <SchoolOnFile school={userModel?.accountsModel?.school_name} />
         </React.Fragment>
     );
 }
@@ -260,7 +262,7 @@ function FacultyForm({
         ? [
             <React.Fragment key="books">
                 {hiddenFields}
-                <HiddenContactInfo />
+                <LoggedInContactInfo />
                 {yearCheckboxes}
                 {bookPage}
             </React.Fragment>

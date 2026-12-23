@@ -32,6 +32,11 @@ export default {
         ' Please tell us a little more about it:',
     'contact-info.school-search-failed': 'School search isn\'t working right now.' +
         ' Please tell us a little more about your school:',
+    'school-on-file.current': 'Your school: {school}.',
+    'school-on-file.none': 'We don\'t have a school on file for you.',
+    'school-on-file.change': 'Not your school? Update it in your account',
+    'school-on-file.add': 'Add it in your account',
+    'school-on-file.review': 'We may need to review a school change before it applies to your adoptions.',
     'school-search.too-short': 'Type at least 3 letters to search',
     'school-search.searching': 'Searching for schools…',
     'school-search.no-matches': 'No matching schools found',

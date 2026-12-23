@@ -1,0 +1,11 @@
+@import 'pattern-library/core/pattern-library/headers';
+
+.school-on-file {
+    margin-bottom: 2rem;
+
+    .review-note {
+        @include set-font(helper-label);
+
+        color: text-color(helper);
+    }
+}
