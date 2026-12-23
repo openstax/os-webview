@@ -119,7 +119,8 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   blog content (through `ContactInfo`), the thank-you note, and the partner info request. The "We don't have
   that school" questions open only after the visitor leaves the field or picks "Not in the list?", and never
   while a search is running. Until the name is resolved the input is invalid, so a form cannot be submitted
-  without the school type and location.
+  without the school type and location. Typing a listed name in full selects that school only when one
+  school has the name; when several do, the visitor has to pick one or say theirs is not listed.
 - Logged-in visitors on the adoption and renewal forms see `src/app/components/school-on-file/` instead of a
   school field. It links to the Accounts profile, the one place a person changes their school, because
   Salesforce files an adoption under the school on the person's Contact and ignores the `school` a form

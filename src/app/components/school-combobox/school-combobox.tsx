@@ -111,7 +111,7 @@ function useCombobox(field: SchoolField) {
     const close = () => setIsOpen(false);
     const accept = (item: Item) => {
         if (item === UNLISTED) {
-            field.commit();
+            field.declareUnlisted();
         } else {
             field.choose(item);
         }
@@ -133,7 +133,8 @@ function useCombobox(field: SchoolField) {
         if (event.key === 'Enter' && field.isUnresolved) {
             event.preventDefault();
             field.commit();
-            close();
+            // Several schools have this name, so Enter cannot finish it
+            setIsOpen(field.isAmbiguous);
         }
     };
     const handleKeyWhenOpen = (event: React.KeyboardEvent) => {

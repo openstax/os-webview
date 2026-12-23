@@ -177,6 +177,52 @@ describe('school-selector', () => {
         await screen.findByRole('option', {name: /University/});
     });
 
+    it('makes the visitor choose when several schools have the name they typed', async () => {
+        const input = renderSelector();
+
+        await user.type(input, 'rice high school');
+        await screen.findByRole('option', {name: /Altair/});
+        await user.keyboard('{Enter}');
+        await screen.findByRole('option', {name: /Altair/});
+        await user.tab();
+        expect(input.validationMessage).toMatch(/Choose your school/);
+        expect(hiddenValue('school_type')).toBeFalsy();
+        expect(screen.queryByText(notFound)).toBeNull();
+
+        await user.click(input);
+        await user.keyboard('{ArrowDown}');
+        await user.click(await screen.findByRole('option', {name: /Rice High School.*Rice, Texas/}));
+        expect(hiddenValue('school_type')).toBe('K-12 School');
+        expect(input.validity.valid).toBe(true);
+    });
+
+    it('believes a visitor who says their school is not the listed one of the same name', async () => {
+        const input = renderSelector();
+
+        await user.type(input, 'Rice University');
+        await user.click(await screen.findByRole('option', {name: /Use “Rice University”/}));
+        await screen.findByText(notFound);
+        expect(input.validity.valid).toBe(true);
+
+        await user.type(input, '{Backspace}y');
+        await waitFor(() => expect(hiddenValue('school_type')).toBe('College/University (4)'));
+        expect(screen.queryByText(notFound)).toBeNull();
+    });
+
+    it('reopens the same list after a pick, without searching again', async () => {
+        const input = renderSelector();
+
+        await user.type(input, 'rice');
+        await user.click(await screen.findByRole('option', {name: /Altair/}));
+        await user.click(input);
+        await user.keyboard('{ArrowDown}');
+        expect(hiddenValue('school_type')).toBe('High School');
+        await user.click(await screen.findByRole('option', {name: /University/}));
+        expect(input.value).toBe('Rice University');
+        expect(hiddenValue('school_type')).toBe('College/University (4)');
+        expect(sfApiFetch).toHaveBeenCalledTimes(1);
+    });
+
     it('finishes an unlisted name on Enter instead of submitting', async () => {
         const onSubmit = jest.fn((e?: Event) => e?.preventDefault());
         const input = renderSelector('', undefined, onSubmit as () => void);
