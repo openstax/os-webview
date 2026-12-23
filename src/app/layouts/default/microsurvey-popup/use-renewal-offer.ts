@@ -8,7 +8,7 @@ import {salesforceTitles, type SalesforceBook} from '~/helpers/books';
 type RenewalStatus = {
     eligible: boolean;
     base_year: number;
-    books: {name: string; students: number | null}[];
+    books: {name: string; students: number | null; languages?: string[]}[];
 };
 
 export type RenewalBook = {
@@ -16,6 +16,7 @@ export type RenewalBook = {
     title: string;
     coverUrl?: string;
     students: number | null;
+    languages: string[];
 };
 
 export type RenewalOffer = {
@@ -41,14 +42,15 @@ async function loadOffer(uuid: string): Promise<RenewalOffer | undefined> {
     return {
         uuid,
         baseYear: status.base_year,
-        books: status.books.map(({name, students}) => {
+        books: status.books.map(({name, students, languages = []}) => {
             const book = titles.find((t) => t.value === name);
 
             return {
                 name,
                 title: book?.title ?? name,
                 coverUrl: book?.coverUrl,
-                students
+                students,
+                languages
             };
         })
     };

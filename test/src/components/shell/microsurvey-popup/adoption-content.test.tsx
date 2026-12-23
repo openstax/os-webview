@@ -51,7 +51,7 @@ function mockVisitor({
     } as unknown as ReturnType<typeof PC.default>);
 }
 
-function renewalStatus(books: {name: string; students: number | null}[]) {
+function renewalStatus(books: {name: string; students: number | null; languages?: string[]}[]) {
     return {eligible: true, base_year: BASE_YEAR, books}; // eslint-disable-line camelcase
 }
 
@@ -398,6 +398,25 @@ describe('microsurvey-popup/adoption-content', () => {
 
         expect(link.getAttribute('href')).toContain('/renewal-form?from=popup&year=2026');
         expect(document.querySelector('form')).toBeNull();
+    });
+    it.each([
+        [['Spanish']],
+        [['English', 'Spanish']]
+    ])('sends them to the form when a book was used in %p', async (languages) => {
+        sfApiFetch.mockResolvedValue(renewalStatus([
+            {name: 'Biology', students: 120, languages: ['English']},
+            {name: 'Calculus Volume 1', students: 30, languages}
+        ]));
+        mockVisitor();
+        show();
+        await screen.findByRole('link', {name: 'Yes, update my books'});
+        expect(document.querySelector('form')).toBeNull();
+    });
+    it.each([[['English']], [[]]])('takes the answer when the languages are %p', async (languages) => {
+        sfApiFetch.mockResolvedValue(renewalStatus([{name: 'Biology', students: 120, languages}]));
+        mockVisitor();
+        show();
+        await screen.findByRole('button', {name: 'Yes, still using it'});
     });
     it('sends them to the form when there is no email to report under', async () => {
         mockVisitor({email: ''});
