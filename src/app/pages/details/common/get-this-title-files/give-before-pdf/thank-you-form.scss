@@ -41,6 +41,10 @@
         }
     }
 
+    .school-combobox input {
+        margin-top: 0.5rem;
+    }
+
     .asterisk::after {
         color: os-color(red);
         content: ' * ';

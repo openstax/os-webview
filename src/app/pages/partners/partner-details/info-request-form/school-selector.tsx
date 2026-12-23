@@ -1,37 +1,16 @@
 import React from 'react';
-import useMatchingSchools from '~/models/use-school-suggestion-list';
-import {FilteringSelect} from '~/components/form-elements/form-elements';
+import SchoolCombobox from '~/components/school-combobox/school-combobox';
+import useSchoolField from '~/components/school-combobox/use-school-field';
 
-export default function SchoolSelector({value, setValue}: {value: string; setValue: (value: string) => void}) {
-    const {schoolIsOk, schoolOptions} = useMatchingSchools(value);
-
+export default function SchoolSelector({initialValue}: {initialValue?: string}) {
     return (
-        <div className="control-group">
-            <label className="field-label" htmlFor="school-name">School</label>
-            <FilteringSelect
-                options={schoolOptions}
-                inputProps={{
-                    id: 'school-name',
-                    name: 'institution_name',
-                    placeholder: 'School where you work',
-                    required: true,
-                    value,
-                    autoComplete: 'off',
-                    onChange: useSetValueFromTarget(setValue)
-                }}
-                accept={useAcceptValue(setValue)}
-                accepted={schoolIsOk}
-            />
-        </div>
+        <SchoolCombobox
+            field={useSchoolField(initialValue)}
+            label="School"
+            name="institution_name"
+            placeholder="School where you work"
+        />
     );
-}
-
-export function useAcceptValue(setValue: (value: string) => void) {
-    return React.useCallback(({value}: {value: string}) => setValue(value), [setValue]);
-}
-
-export function useSetValueFromTarget(setValue: (value: string) => void) {
-    return React.useCallback(({target}: React.ChangeEvent<HTMLInputElement>) => setValue(target.value), [setValue]);
 }
 
 export function useDoSubmit(afterSubmit: () => void) {

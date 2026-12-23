@@ -103,7 +103,7 @@ describe('blog/gated-content-dialog', () => {
 
         expect(await screen.findAllByText('Please select one')).toHaveLength(4);
         expect(mockOpen).not.toHaveBeenCalled();
-        const comboBoxes = screen.getAllByRole('combobox');
+        const [school, ...comboBoxes] = screen.getAllByRole('combobox');
 
         // Make selection in Subjects combobox
         expect(comboBoxes).toHaveLength(2);
@@ -121,7 +121,7 @@ describe('blog/gated-content-dialog', () => {
 
         await user.click(facultyOption as Element);
         // Fill in other fields
-        const fields = screen.getAllByRole('textbox');
+        const fields = [school, ...screen.getAllByRole('textbox')];
 
         fields.forEach((i) =>
             fireEvent.change(i, {target: {value: 'something'}})

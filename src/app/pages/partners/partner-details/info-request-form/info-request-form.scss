@@ -36,21 +36,6 @@
                 grid-template-columns: 1fr 1fr;
             }
         }
-
-        .suggestion-list {
-            border: thin solid ui-color(form-border);
-            border-top: 0;
-            max-height: 25rem;
-            overflow: auto;
-            position: absolute;
-            width: 100%;
-            z-index: 1;
-
-            [role="option"] {
-                padding: 0 1rem 0 2rem;
-                text-indent: -1rem;
-            }
-        }
     }
 
     .headline {

@@ -162,7 +162,7 @@ export default function ThankYou({
                         defaultValue={last}
                     />
                 </label>
-                <SchoolSelector initialValue={school} />
+                <SchoolSelector key={school} initialValue={school} />
                 <label>
                     Email address
                     <input

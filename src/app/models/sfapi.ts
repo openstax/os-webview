@@ -8,6 +8,20 @@ const useSandbox = sandboxEnvironments.some((env) =>
 );
 const server = `https://${useSandbox ? 'dev.' : ''}salesforce.openstax.org`;
 
+// Opening the connection is over half the time of a first request. Only
+// credential-less requests can use this connection.
+export function preconnectToSfapi() {
+    if (document.head.querySelector(`link[rel="preconnect"][href="${server}"]`)) {
+        return;
+    }
+    const link = document.createElement('link');
+
+    link.rel = 'preconnect';
+    link.href = server;
+    link.crossOrigin = 'anonymous';
+    document.head.append(link);
+}
+
 type FetchOptions = {withCredentials?: boolean};
 
 // Only safelisted headers are sent, so the GET needs no CORS preflight.
