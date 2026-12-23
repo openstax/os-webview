@@ -36,6 +36,9 @@ export default {
     'school-on-file.none': 'No tenemos una escuela registrada para ti.',
     'school-on-file.change': '¿No es tu escuela? Actualízala en tu cuenta',
     'school-on-file.add': 'Agrégala en tu cuenta',
+    'school-on-file.pending': 'Tu cambio a {requested} está en espera de revisión. ' +
+        'Hasta que se apruebe, las adopciones que reportes irán a {school}.',
+    'school-on-file.pending-none': 'Tu cambio a {requested} está en espera de revisión.',
     'school-on-file.review': 'Es posible que debamos revisar un cambio de escuela antes de aplicarlo a tus adopciones.',
     'school-search.too-short': 'Escribe al menos 3 letras para buscar',
     'school-search.searching': 'Buscando escuelas…',

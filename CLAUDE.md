@@ -133,7 +133,10 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   school field. It links to the Accounts profile, the one place a person changes their school, because
   Salesforce files an adoption under the school on the person's Contact and ignores the `school` a form
   sends. For a Contact, Accounts records the change for staff review, and its next sync from Salesforce can
-  show the old school again until the Contact is updated.
+  show the old school again until the Contact is updated. While Customer Experience reviews a change,
+  Accounts keeps returning the confirmed school in `school_name` and puts the request in
+  `requested_school_name`. The component shows the request as waiting for review. The forms still post only
+  the confirmed school.
 
 ### Code Splitting
 - `src/app/helpers/jit-load.tsx` — lazy loading wrapper using `React.lazy` + `Suspense`

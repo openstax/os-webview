@@ -36,6 +36,9 @@ export default {
     'school-on-file.none': 'We don\'t have a school on file for you.',
     'school-on-file.change': 'Not your school? Update it in your account',
     'school-on-file.add': 'Add it in your account',
+    'school-on-file.pending': 'Your change to {requested} is waiting for review. ' +
+        'Until it\'s approved, adoptions you report go to {school}.',
+    'school-on-file.pending-none': 'Your change to {requested} is waiting for review.',
     'school-on-file.review': 'We may need to review a school change before it applies to your adoptions.',
     'school-search.too-short': 'Type at least 3 letters to search',
     'school-search.searching': 'Searching for schools…',
