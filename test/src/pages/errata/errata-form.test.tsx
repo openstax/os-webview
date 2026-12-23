@@ -231,6 +231,112 @@ describe('errata-form', () => {
         await screen.findByText('confirmation page');
         global.fetch = saveFetch;
     });
+    describe('PostHog fields', () => {
+        async function submitErrata() {
+            render(
+                <Component bookTitle="foo&location=somewhere&source=Assignable" />
+            );
+            await user.click(screen.getByRole('radio', {name: 'Typo'}));
+            await user.click(
+                screen.getByRole('radio', {
+                    name: 'Textbook includes print, PDF, and web view'
+                })
+            );
+            await userEvent.type(
+                screen.getByRole('textbox', {
+                    name: 'Tell us in detail about the error and your suggestion.'
+                }),
+                'some text'
+            );
+            global.fetch = jest.fn().mockResolvedValue({json: () => ({id: 1})});
+            await user.click(screen.getByRole('button', {name: 'Submit'}));
+            await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+            return (global.fetch as jest.Mock).mock.calls[0][1].body as FormData;
+        }
+        const saveFetch = global.fetch;
+        const capture = jest.fn();
+
+        afterEach(() => {
+            global.fetch = saveFetch;
+            delete (window as unknown as {posthog?: unknown}).posthog;
+            capture.mockClear();
+        });
+
+        it('posts the IDs and page path with the form', async () => {
+            (window as unknown as {posthog?: unknown}).posthog = {
+                __loaded: true,
+                get_distinct_id: () => 'distinct-1',
+                get_session_id: () => 'session-1',
+                capture,
+                register: jest.fn(),
+                getFeatureFlag: jest.fn(),
+                onFeatureFlags: jest.fn()
+            };
+            const body = await submitErrata();
+
+            expect(body.get('posthog_distinct_id')).toBe('distinct-1');
+            expect(body.get('posthog_session_id')).toBe('session-1');
+            expect(body.get('page_path')).toBe(window.location.pathname);
+            expect(capture).not.toHaveBeenCalled();
+        });
+
+        it('skips the IDs when PostHog is not loaded', async () => {
+            const body = await submitErrata();
+
+            expect(body.has('posthog_distinct_id')).toBe(false);
+            expect(body.has('posthog_session_id')).toBe(false);
+            expect(body.get('page_path')).toBe(window.location.pathname);
+        });
+
+        it('skips IDs that PostHog reports as empty', async () => {
+            (window as unknown as {posthog?: unknown}).posthog = {
+                __loaded: true,
+                get_distinct_id: () => '',
+                get_session_id: () => '',
+                capture,
+                register: jest.fn(),
+                getFeatureFlag: jest.fn(),
+                onFeatureFlags: jest.fn()
+            };
+            const body = await submitErrata();
+
+            expect(body.has('posthog_distinct_id')).toBe(false);
+            expect(body.has('posthog_session_id')).toBe(false);
+        });
+
+        it('reads PostHog at submit, after it loads late', async () => {
+            render(
+                <Component bookTitle="foo&location=somewhere&source=Assignable" />
+            );
+            await user.click(screen.getByRole('radio', {name: 'Typo'}));
+            (window as unknown as {posthog?: unknown}).posthog = {
+                __loaded: true,
+                get_distinct_id: () => 'late-id',
+                get_session_id: () => 'late-session',
+                capture,
+                register: jest.fn(),
+                getFeatureFlag: jest.fn(),
+                onFeatureFlags: jest.fn()
+            };
+            await user.click(
+                screen.getByRole('radio', {
+                    name: 'Textbook includes print, PDF, and web view'
+                })
+            );
+            await userEvent.type(
+                screen.getByRole('textbox', {
+                    name: 'Tell us in detail about the error and your suggestion.'
+                }),
+                'some text'
+            );
+            global.fetch = jest.fn().mockResolvedValue({json: () => ({id: 1})});
+            await user.click(screen.getByRole('button', {name: 'Submit'}));
+            await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+            const body = (global.fetch as jest.Mock).mock.calls[0][1].body as FormData;
+
+            expect(body.get('posthog_distinct_id')).toBe('late-id');
+        });
+    });
     it('unpacks json from submission response with no id', async () => {
         render(
             <Component bookTitle="foo&location=somewhere&source=Assignable" />
