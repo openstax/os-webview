@@ -79,6 +79,7 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   `adopter:renewal_due`, and never shows on `error`. It reads books and last year's student counts from sfapi
   `adoptions/renewal-status` and posts to the same Pardot handler as `/renewal-form`, through a hidden iframe.
   The page cannot see whether Pardot accepted the submission. `renewal-fields.tsx` holds the fields both forms send.
+  The popup can only report English, so anyone with a book in another language gets a link to the full form.
   To measure it, use `popup-one-tap`: it is the nudge placement on views and clicks, and `from=popup-one-tap` in
   `Adoption__c.Tracking_Parameters__c`. `from=popup` there means the popup's link to the full form. PostHog gets
   `renewal_submitted` when the post finishes; `/renewal-form` doesn't send it.

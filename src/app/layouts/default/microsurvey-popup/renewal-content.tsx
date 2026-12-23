@@ -159,8 +159,18 @@ function OtherAnswers({offer: {uuid, baseYear}, oneTap, onDone}: {
     );
 }
 
+// The popup reports every book as English, so other editions need the full form
+function isEnglishOnly({languages}: RenewalBook) {
+    return languages.every((language) => language === 'English');
+}
+
 function canAnswerInPopup(books: RenewalBook[], email?: string) {
-    return books.length > 0 && books.length <= MAX_BOOKS && Boolean(email);
+    return (
+        books.length > 0 &&
+        books.length <= MAX_BOOKS &&
+        books.every(isEnglishOnly) &&
+        Boolean(email)
+    );
 }
 
 function Question({offer, submitting, onSubmit, onDone}: {
