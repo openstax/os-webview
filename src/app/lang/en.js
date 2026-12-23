@@ -30,6 +30,15 @@ export default {
     'contact-info.school': 'School name',
     'contact-info.school-not-found': 'We don\'t have that school in our system.' +
         ' Please tell us a little more about it:',
+    'contact-info.school-search-failed': 'School search isn\'t working right now.' +
+        ' Please tell us a little more about your school:',
+    'school-search.too-short': 'Type at least 3 letters to search',
+    'school-search.searching': 'Searching for schools…',
+    'school-search.no-matches': 'No matching schools found',
+    'school-search.failed': 'School search isn\'t working right now',
+    'school-search.truncated': 'Showing the first matches. Keep typing to narrow the list.',
+    'school-search.use-typed': 'Not in the list? Use “{name}”',
+    'school-search.choose': 'Choose your school from the list, or use the name you typed',
     'contact-info.school-type-label': 'What type of school is it?',
     'contact-info.school-location-label': 'Is it located in the United States?',
     'errata.header': 'Errata',

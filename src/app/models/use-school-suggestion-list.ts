@@ -1,8 +1,7 @@
-import React, {useState, useMemo} from 'react';
+import {useState, useMemo, useEffect} from 'react';
 import * as Sentry from '@sentry/react';
 import sfApiFetch from '~/models/sfapi';
 import {captureException} from '~/helpers/posthog-exceptions';
-import debounce from 'lodash/debounce';
 
 export const schoolTypeValues = [
     'College/University (4)',
@@ -15,27 +14,53 @@ export const schoolTypeValues = [
 ] as const;
 
 // sfapi rejects a shorter query with a 422
-const MINIMUM_QUERY_LENGTH = 3;
+export const MINIMUM_QUERY_LENGTH = 3;
+// sfapi returns at most this many schools and does not say when it left some out
+const SFAPI_RESULT_LIMIT = 50;
+const DEBOUNCE_MS = 200;
 
 export type SchoolSuggestion = {
+    id: string;
     name: string;
     type: string;
     location: string;
+    place: string;
     total_school_enrollment: string;
 };
 
 type SFSchool = {
+    id: string;
     name: string;
     type: string;
     country: string | null;
+    state?: string | null;
+    city?: string | null;
     total_school_enrollment?: number | null;
 };
 
-type SFSchoolsResponse = {schools?: SFSchool[]};
+type SFSchoolsResponse = {schools?: SFSchool[]; code?: number};
+
+export type SearchStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+type Answer = {
+    query: string;
+    schools: SchoolSuggestion[];
+    isTruncated: boolean;
+};
+
+function isDomestic(country: SFSchool['country']) {
+    return Boolean(country?.startsWith('United States'));
+}
 
 // Salesforce counts territories as domestic, and sfapi gives us only the country.
 function locationOf(country: SFSchool['country']) {
-    return country?.startsWith('United States') ? 'Domestic' : 'Foreign';
+    return isDomestic(country) ? 'Domestic' : 'Foreign';
+}
+
+function placeOf({city, state, country}: SFSchool) {
+    return [city, state, isDomestic(country) && state ? null : country]
+        .filter(Boolean)
+        .join(', ');
 }
 
 // The form field is a string, empty when sfapi withholds the number or has none.
@@ -51,56 +76,106 @@ function reportFailure() {
     captureException(failure);
 }
 
-// A 404 ("No schools found"), a 429 throttle or any other error body has no schools list.
-async function fetchSchools(value: string): Promise<SchoolSuggestion[]> {
+// Null means the search did not run (network failure, throttling), so nothing
+// can be concluded about whether the school exists.
+async function fetchSchools(query: string): Promise<SchoolSuggestion[] | null> {
     const body: SFSchoolsResponse | null = await sfApiFetch(
         'schools',
-        `?name=${encodeURIComponent(value)}`
+        `?name=${encodeURIComponent(query)}`
     );
 
     if (body === null) {
         reportFailure();
-        return [];
+        return null;
     }
-    return (body.schools ?? []).map((school) => ({
+    if (!body.schools) {
+        return body.code === 404 ? [] : null;
+    }
+    return body.schools.map((school) => ({
+        id: school.id,
         name: school.name,
         type: school.type,
         location: locationOf(school.country),
+        place: placeOf(school),
         total_school_enrollment: enrollmentOf(school.total_school_enrollment) // eslint-disable-line camelcase
     }));
 }
 
-const debouncedFetch = debounce((value, setSchools) => {
-    if (value?.length >= MINIMUM_QUERY_LENGTH) {
-        fetchSchools(value).then(setSchools);
-    } else {
-        setSchools([]);
+// sfapi matches any school whose name contains the query, so an untruncated
+// answer to "rice" already holds the whole answer to "rice uni".
+function findAnswer(answers: Answer[], query: string) {
+    return answers.find(
+        (a) => a.query === query || (!a.isTruncated && query.includes(a.query))
+    );
+}
+
+function schoolsFrom(answer: Answer | undefined, query: string) {
+    if (!answer || answer.query === query) {
+        return answer?.schools ?? [];
     }
-}, 300);
+    return answer.schools.filter((s) => s.name.toLowerCase().includes(query));
+}
+
+function statusOf(
+    {isSearchable, isAnswered, isFailed}: Record<'isSearchable' | 'isAnswered' | 'isFailed', boolean>
+): SearchStatus {
+    if (!isSearchable) {
+        return 'idle';
+    }
+    if (isAnswered) {
+        return 'ready';
+    }
+    return isFailed ? 'error' : 'loading';
+}
 
 export default function useMatchingSchools(value: string) {
-    const [schools, setSchools] = useState<SchoolSuggestion[]>([]);
-    const schoolNames = useMemo(
-        () => schools.map((s) => s.name).sort(),
-        [schools]
-    );
-    const schoolSet = useMemo(
-        () => new window.Set(schoolNames.map((s) => s.toLowerCase())),
-        [schoolNames]
-    );
-    const schoolIsOk = schoolSet.has(value.toLowerCase());
-    const selectedSchool =
-        schoolIsOk &&
-        schools.find((s) => s.name.toLowerCase() === value.toLowerCase());
-    const schoolOptions = useMemo(
-        () => schoolNames.map((n) => ({label: n, value: n})),
-        [schoolNames]
+    const query = value.trim().toLowerCase();
+    const isSearchable = query.length >= MINIMUM_QUERY_LENGTH;
+    const [answers, setAnswers] = useState<Answer[]>([]);
+    const [failedQuery, setFailedQuery] = useState<string | null>(null);
+    const answer = useMemo(() => findAnswer(answers, query), [answers, query]);
+    const needsFetch = isSearchable && !answer;
+
+    useEffect(() => {
+        setFailedQuery(null);
+        if (!needsFetch) {
+            return undefined;
+        }
+        let isCurrent = true;
+        const timer = window.setTimeout(async () => {
+            const schools = await fetchSchools(query);
+
+            if (schools) {
+                const isTruncated = schools.length >= SFAPI_RESULT_LIMIT;
+
+                setAnswers((previous) => [{query, schools, isTruncated}, ...previous]);
+            } else if (isCurrent) {
+                setFailedQuery(query);
+            }
+        }, DEBOUNCE_MS);
+
+        return () => {
+            isCurrent = false;
+            window.clearTimeout(timer);
+        };
+    }, [query, needsFetch]);
+
+    // While a search runs, keep showing what earlier answers already matched.
+    const schools = useMemo(
+        () =>
+            isSearchable
+                ? schoolsFrom(answer ?? answers.find((a) => query.includes(a.query)), query)
+                : [],
+        [isSearchable, answer, answers, query]
     );
 
-    React.useEffect(
-        () => debouncedFetch(value, setSchools),
-        [value]
-    );
-
-    return {schoolNames, schoolIsOk, selectedSchool, schoolOptions};
+    return {
+        schools,
+        status: statusOf({
+            isSearchable,
+            isAnswered: Boolean(answer),
+            isFailed: failedQuery === query
+        }),
+        isTruncated: Boolean(answer?.isTruncated)
+    };
 }

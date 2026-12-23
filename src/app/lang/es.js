@@ -30,6 +30,15 @@ export default {
     'contact-info.school': 'Nombre de escuela',
     'contact-info.school-not-found': 'No tenemos esa escuela en nuestro sistema.' +
         ' Por favor cuéntanos un poco más sobre esto:',
+    'contact-info.school-search-failed': 'La búsqueda de escuelas no funciona en este momento.' +
+        ' Por favor cuéntanos un poco más sobre tu escuela:',
+    'school-search.too-short': 'Escribe al menos 3 letras para buscar',
+    'school-search.searching': 'Buscando escuelas…',
+    'school-search.no-matches': 'No se encontraron escuelas',
+    'school-search.failed': 'La búsqueda de escuelas no funciona en este momento',
+    'school-search.truncated': 'Se muestran los primeros resultados. Sigue escribiendo para reducir la lista.',
+    'school-search.use-typed': '¿No está en la lista? Usa “{name}”',
+    'school-search.choose': 'Elige tu escuela de la lista o usa el nombre que escribiste',
     'contact-info.school-type-label': '¿Qué tipo de escuela es??',
     'contact-info.school-location-label': '¿Está ubicado en los Estados Unidos?',
     'errata.header': 'Fe de errata',
