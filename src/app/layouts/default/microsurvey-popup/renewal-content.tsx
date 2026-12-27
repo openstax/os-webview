@@ -12,6 +12,8 @@ import {useRenewalDue, type RenewalBook, type RenewalOffer} from './use-renewal-
 const FORM_TARGET = 'renewal-popup-target';
 // Marks this popup's views, clicks and Salesforce adoptions apart from the full form's
 const CHANNEL = 'popup-one-tap';
+// Development shows sample books, and this endpoint is the live Pardot form in every environment
+const isSample = process.env.NODE_ENV === 'development';
 const MAX_BOOKS = 3;
 const MAX_STUDENTS = 999;
 
@@ -73,7 +75,7 @@ function RenewalForm({offer, submitting, onSubmit}: {
 
     return (
         <form
-            action={settings().renewalEndpoint}
+            action={isSample ? 'about:blank' : settings().renewalEndpoint}
             method="post"
             target={FORM_TARGET}
             onSubmit={() => onSubmit(counts)}

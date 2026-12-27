@@ -25,19 +25,27 @@ export function preconnectToSfapi() {
 type FetchOptions = {withCredentials?: boolean};
 
 // Only safelisted headers are sent, so the GET needs no CORS preflight.
+async function requestJson(path: string, withCredentials: boolean) {
+    const raw = await fetch(`${server}/api/v1/${path}`, {
+        credentials: withCredentials ? 'include' : 'omit',
+        headers: {Accept: 'application/json'}
+    });
+
+    return raw.json();
+}
+
 export default async function sfApiFetch(
     objectType: string,
     specifier = '',
     {withCredentials = false}: FetchOptions = {}
 ) {
-    try {
-        const raw = await fetch(`${server}/api/v1/${objectType}${specifier}`, {
-            credentials: withCredentials ? 'include' : 'omit',
-            headers: {Accept: 'application/json'}
-        });
-        const result = await raw.json();
+    if (process.env.NODE_ENV === 'development') {
+        const {default: sampleResponse} = await import('./sfapi-samples');
 
-        return result;
+        return sampleResponse(`${objectType}${specifier}`);
+    }
+    try {
+        return await requestJson(`${objectType}${specifier}`, withCredentials);
     } catch (err) {
         console.warn(`Fetch ${objectType}: ${err}`);
         return null;

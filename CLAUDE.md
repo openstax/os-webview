@@ -113,8 +113,10 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   headers beyond `Accept`: anything else triggers a CORS preflight, and sfapi allows a fixed list.
   Writes go through `sfApiPost`, which fetches a CSRF token from `/csrf` first. sfapi accepts
   cookie-authenticated writes only from its named frontend origins, on its browser-facing routes.
-  Local development (localhost) gets no sfapi data: CORS allows only each environment's own openstax.org
-  origins (production sfapi allows only the apex; dev sfapi allows dev, qa and staging).
+  CORS allows only each environment's own openstax.org origins (production sfapi allows only the apex; dev
+  sfapi allows dev, qa and staging), so development builds (`script/dev`) never call sfapi. `sfApiFetch`
+  answers from `models/sfapi-samples.ts` instead: a new endpoint needs a sample there. The renewal popup's
+  form posts to `about:blank` in development, because the real endpoint is the live Pardot form.
 - School search (`src/app/models/use-school-suggestion-list.ts`) reads sfapi `GET /api/v1/schools?name=`
   through `sfApiFetch`, with a 3-character minimum and a 200 ms debounce. sfapi returns at most 50 schools,
   prefix matches first, and does not say when it left some out. An answer with fewer than 50 is complete, so
