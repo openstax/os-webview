@@ -53,11 +53,6 @@ function BookRow({book, count, setCount, readOnly}: {
     );
 }
 
-// Development shows sample books, which must never reach a real form
-function formAction() {
-    return process.env.NODE_ENV === 'development' ? 'about:blank' : settings().renewalEndpoint;
-}
-
 function RenewalForm({offer, submitting, onSubmit}: {
     offer: RenewalOffer;
     submitting: boolean;
@@ -78,7 +73,7 @@ function RenewalForm({offer, submitting, onSubmit}: {
 
     return (
         <form
-            action={formAction()}
+            action={settings().renewalEndpoint}
             method="post"
             target={FORM_TARGET}
             onSubmit={() => onSubmit(counts)}

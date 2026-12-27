@@ -115,8 +115,12 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   cookie-authenticated writes only from its named frontend origins, on its browser-facing routes.
   CORS allows only each environment's own openstax.org origins (production sfapi allows only the apex; dev
   sfapi allows dev, qa and staging), so development builds (`script/dev`) never call sfapi. `sfApiFetch`
-  answers from `models/sfapi-samples.ts` instead: a new endpoint needs a sample there. The renewal popup's
-  form posts to `about:blank` in development, because the real endpoint is the live Pardot form.
+  answers from `models/sfapi-samples.ts` instead: a new endpoint needs a sample there.
+- Forms and live addresses: the CMS gives every environment the same live Pardot addresses, and the contact
+  form's Zapier address is in the code. Development builds load `helpers/block-live-forms.ts`, which sends any
+  form to `about:blank` (with a console warning) unless it posts to localhost, dev or the Salesforce sandbox.
+  It does not see `fetch` calls. The dev CMS publishes a test receiver's addresses instead of the live ones
+  (openstax-cms `salesforce/form_test.py`), so give a new form an address the CMS can replace. Staging is live.
 - School search (`src/app/models/use-school-suggestion-list.ts`) reads sfapi `GET /api/v1/schools?name=`
   through `sfApiFetch`, with a 3-character minimum and a 200 ms debounce. sfapi returns at most 50 schools,
   prefix matches first, and does not say when it left some out. An answer with fewer than 50 is complete, so

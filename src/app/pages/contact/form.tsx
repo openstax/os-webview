@@ -5,6 +5,7 @@ import {useNavigate, useLocation} from 'react-router-dom';
 import { FileButton } from '../errata-form/form/FileUploader';
 import useUserContext from '~/contexts/user';
 import {captureEvent} from '~/helpers/posthog';
+import settings from '~/helpers/window-settings';
 import usePortalContext from '~/contexts/portal';
 import './form.scss';
 
@@ -121,7 +122,7 @@ function useSubjectWithInitialization() {
 }
 
 // This is an interim site; normally we can leave postTo null and the default
-// in the salesforceForm will be right.
+// in the salesforceForm will be right. The dev CMS replaces it with a test receiver.
 const newPostSite = 'https://hooks.zapier.com/hooks/catch/175480/3n62dhe/';
 
 export default function ContactForm({setSubmitted}: {setSubmitted?: SetSubmitted}) {
@@ -136,7 +137,9 @@ export default function ContactForm({setSubmitted}: {setSubmitted?: SetSubmitted
         [assignableSelected]
     );
     const postTo = React.useMemo(
-        () => (subject === 'OpenStax Polska') ? '/apps/cms/api/mail/send_mail' : newPostSite,
+        () => (subject === 'OpenStax Polska') ?
+            '/apps/cms/api/mail/send_mail' :
+            (settings().contactEndpoint ?? newPostSite),
         [subject]
     );
     const beforeSubmit = React.useCallback(
