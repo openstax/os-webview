@@ -182,6 +182,20 @@ describe('microsurvey-popup/adoption-content', () => {
             ]
         });
     });
+    it('posts nowhere in development, where the books are samples', async () => {
+        const env = process.env as Record<string, string>;
+        const saved = env.NODE_ENV;
+
+        env.NODE_ENV = 'development';
+        try {
+            mockVisitor();
+            show();
+            await screen.findByText(/Still teaching with Biology 2e this year/);
+            expect(document.querySelector('form')?.getAttribute('action')).toBe('about:blank');
+        } finally {
+            env.NODE_ENV = saved;
+        }
+    });
     it('thanks them once the submission lands, and stays quiet until July', async () => {
         mockVisitor();
         show();
