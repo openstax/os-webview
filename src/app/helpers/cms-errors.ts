@@ -56,7 +56,8 @@ export function isCmsError(error: unknown): error is CmsErrorLike {
     );
 }
 
-// One Sentry issue per endpoint and error kind, counted once per page load
+// Counted once per endpoint and error kind per page load. A dropped connection says nothing
+// about the endpoint, so those share one Sentry issue; a body that is not JSON gets one each.
 export function applyCmsRules<E extends RuleEvent>(event: E, originalException: unknown): E | null {
     if (!isCmsError(originalException)) {
         return event;
@@ -69,7 +70,7 @@ export function applyCmsRules<E extends RuleEvent>(event: E, originalException: 
     }
     reported.add(key);
     event.level = levelByName[name];
-    event.fingerprint = [name, endpoint];
+    event.fingerprint = name === 'CmsUnreachableError' ? [name] : [name, endpoint];
     event.tags = {...event.tags, 'cms_endpoint': endpoint};
     return event;
 }

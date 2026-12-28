@@ -90,7 +90,7 @@ describe('sentry', () => {
         expect(beforeSend(first, hint)).toBe(first);
         expect(first).toMatchObject({
             level: 'warning',
-            fingerprint: ['CmsUnreachableError', 'sentry-test'],
+            fingerprint: ['CmsUnreachableError'],
             tags: {'cms_endpoint': 'sentry-test'}
         });
         expect(beforeSend(eventWithFrames(ourBundle), hint)).toBeNull();

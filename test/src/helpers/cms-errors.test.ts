@@ -47,7 +47,7 @@ describe('applyCmsRules', () => {
 
         expect(result).toMatchObject({
             level: 'warning',
-            fingerprint: ['CmsUnreachableError', 'alpha'],
+            fingerprint: ['CmsUnreachableError'],
             tags: {existing: 'yes', 'cms_endpoint': 'alpha'}
         });
     });
@@ -55,9 +55,13 @@ describe('applyCmsRules', () => {
         expect(applyCmsRules({}, new CmsUnreachableError('bravo/one', 'x'))).not.toBeNull();
         expect(applyCmsRules({}, new CmsUnreachableError('bravo/two', 'y'))).toBeNull();
     });
-    it('counts endpoints separately', () => {
-        expect(applyCmsRules({}, new CmsUnreachableError('charlie', 'x'))).not.toBeNull();
-        expect(applyCmsRules({}, new CmsUnreachableError('delta', 'x'))).not.toBeNull();
+    it('reports each unreachable endpoint, all in one Sentry issue', () => {
+        ['charlie', 'delta'].forEach((endpoint) => {
+            expect(applyCmsRules({}, new CmsUnreachableError(endpoint, 'x'))).toMatchObject({
+                fingerprint: ['CmsUnreachableError'],
+                tags: {'cms_endpoint': endpoint}
+            });
+        });
     });
     it('counts the two error kinds separately and keeps not-JSON at error level', () => {
         expect(applyCmsRules({}, new CmsUnreachableError('echo', 'x'))).not.toBeNull();
