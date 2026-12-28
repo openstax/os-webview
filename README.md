@@ -96,6 +96,20 @@ Go to [Releases on GitHub](https://github.com/openstax/os-webview/releases) and 
 We use the release to document which is the latest published version. Keep it as a pre-release
 until it has been deployed to production.
 
+#### 7. Deploy
+
+Pushing the tag starts a build in CodeBuild, which takes about 8 minutes. When it finishes, run the
+[Deploy workflow](https://github.com/openstax/os-webview/actions/workflows/deploy.yml), or use the
+command line:
+
+```bash
+gh workflow run deploy.yml -f environment=staging -f version=v2.148.0
+```
+
+The environments are `dev`, `qa`, `staging` and `prod`. A `prod` deploy waits for approval. The
+workflow fails if the site isn't serving the new version within a few minutes. To roll back, deploy
+the earlier version.
+
 ## Installation
 
 All Mac installation instructions assume you already have [Homebrew](http://brew.sh) installed.

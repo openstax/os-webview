@@ -1,0 +1,72 @@
+name: Deploy
+run-name: Deploy ${{ inputs.version }} to ${{ inputs.environment }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to deploy to
+        required: true
+        type: choice
+        default: staging
+        options:
+          - dev
+          - qa
+          - staging
+          - prod
+      version:
+        description: Release tag that CodeBuild has already built, e.g. v2026.12.2
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  # The default drops a waiting deploy when a newer one arrives.
+  queue: max
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ inputs.environment == 'prod' && 'https://openstax.org' || format('https://{0}.openstax.org', inputs.environment) }}
+    permissions:
+      id-token: write
+    env:
+      FE_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: us-east-1
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/osweb-fe-deploy-${{ inputs.environment }}-github
+
+      - name: Deploy with CodeBuild
+        uses: aws-actions/aws-codebuild-run-build@7e46c3fa1c1f217e26a73712796b1f78938b534b # v1.0.19
+        with:
+          project-name: osweb-fe-deploy-${{ inputs.environment }}
+          env-vars-for-codebuild: FE_VERSION
+          # The project's role rejects builds that override its source or
+          # pass any variable other than FE_VERSION.
+          disable-source-override: true
+          disable-github-env-vars: true
+          # This repository is public, so its Actions logs are too.
+          hide-cloudwatch-logs: true
+          update-interval: 10
+
+      - name: Check that the site serves the new version
+        env:
+          SITE_URL: ${{ inputs.environment == 'prod' && 'https://openstax.org' || format('https://{0}.openstax.org', inputs.environment) }}
+        run: |
+          for _ in $(seq 20); do
+            live=$(curl -fsS --max-time 10 "$SITE_URL/dist/fe-version.txt" || true)
+            if [ "$live" = "$FE_VERSION" ]; then
+              echo "$SITE_URL is serving $FE_VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$SITE_URL is serving '$live', expected '$FE_VERSION'"
+          exit 1
