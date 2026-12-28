@@ -162,7 +162,7 @@ function BooksAndStudentCounts({
 
 function TheForm() {
     const {userStatus} = useUserContext();
-    const {firstName, lastName, email, school, uuid} = userStatus;
+    const {firstName, lastName, email, school, requestedSchool, uuid} = userStatus;
     const adoptions = useAdoptions(uuid);
     const {counts, updateCount, defaultCount} = useFormData(adoptions);
     const {allBooks, select} = useBookTagsContext();
@@ -209,7 +209,7 @@ function TheForm() {
                     value={lastName}
                 />
                 <input type="hidden" name="school" value={school} />
-                <SchoolOnFile school={school} />
+                <SchoolOnFile school={school} requestedSchool={requestedSchool} />
             </div>
             {adoptions ? (
                 <React.Fragment>

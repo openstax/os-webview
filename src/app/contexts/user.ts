@@ -16,6 +16,13 @@ function checkUserForProblems(user?: Partial<UserModelType>) {
 
 export type UserStatus = ReturnType<typeof getUserStatus>;
 
+function schoolFields(user: Partial<UserModelType>) {
+    return {
+        school: user.accountsModel?.school_name,
+        requestedSchool: user.accountsModel?.requested_school_name
+    };
+}
+
 function getUserStatus(user: Partial<UserModelType>) {
     const isInstructor =
         user.username && 'groups' in user && user.groups?.includes('Faculty');
@@ -30,7 +37,7 @@ function getUserStatus(user: Partial<UserModelType>) {
         lastName: user.last_name,
         email: user.email,
         userInfo: user,
-        school: user.accountsModel?.school_name,
+        ...schoolFields(user),
         uuid: user.uuid
     };
 }

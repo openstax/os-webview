@@ -564,3 +564,31 @@ describe('adoption-form edge cases for 100% coverage', () => {
         expect(checkedBox.checked).toBe(false);
     });
 });
+describe('adoption-form pending school change', () => {
+    afterAll(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('shows the requested school and posts the confirmed one', async () => {
+        jest.spyOn(UM, 'useUserModel').mockReturnValue({
+            ...userModel,
+            accountsModel: {...userModel.accountsModel, requested_school_name: 'Texas Tech'}
+        } as unknown as UM.UserModelType);
+        render(
+            <LanguageContextProvider>
+                <SharedDataContextProvider>
+                    <UserContextProvider>
+                        <MemoryRouter initialEntries={['/details/books/college-algebra', '/adoption']}>
+                            <MainClassContextProvider>
+                                <AdoptionForm />
+                            </MainClassContextProvider>
+                        </MemoryRouter>
+                    </UserContextProvider>
+                </SharedDataContextProvider>
+            </LanguageContextProvider>
+        );
+
+        await screen.findByText('Texas Tech');
+        expect(document.querySelector<HTMLInputElement>('input[name="school"]')?.value).toBe('Test University');
+    });
+});
