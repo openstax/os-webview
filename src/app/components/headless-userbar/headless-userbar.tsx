@@ -1,5 +1,6 @@
 import React from 'react';
 import {assertNotNull} from '~/helpers/data';
+import {PAGE_TITLE_SET} from '~/helpers/use-document-head';
 
 // While previewing a draft, Wagtail redirects the editor here with a `?preview`
 // query parameter (see the CMS `serve_preview`). Loading Wagtail's userbar on
@@ -21,6 +22,15 @@ const userbarScripts = [
     `${apiOrigin}/static/wagtailadmin/js/userbar.js`
 ];
 
+const QUIET_MS = 1000;
+const MAX_WAIT_MS = 20000;
+
+// What the checks read. Leaves out class and style, which animations change nonstop.
+const CHECKED_ATTRIBUTES = [
+    'alt', 'aria-describedby', 'aria-hidden', 'aria-label', 'aria-labelledby',
+    'content', 'hidden', 'href', 'role', 'src', 'title'
+];
+
 function isPreviewing() {
     return new URLSearchParams(window.location.search).has('preview');
 }
@@ -34,6 +44,47 @@ function appendScript(parent: HTMLElement, src: string) {
     parent.appendChild(script);
 }
 
+// Wagtail runs its checks once, as soon as the userbar loads, so before the page
+// has rendered they would report on index.html's title, description and content.
+function usePageIsReady() {
+    const [isReady, setIsReady] = React.useState(false);
+
+    React.useEffect(() => {
+        const done = () => setIsReady(true);
+        const maxWait = window.setTimeout(done, MAX_WAIT_MS);
+        let quiet: number | undefined;
+        let hasTitle = false;
+        const restart = () => {
+            if (hasTitle) {
+                window.clearTimeout(quiet);
+                quiet = window.setTimeout(done, QUIET_MS);
+            }
+        };
+        const onTitle = () => {
+            hasTitle = true;
+            restart();
+        };
+        const observer = new MutationObserver(restart);
+
+        document.addEventListener(PAGE_TITLE_SET, onTitle);
+        observer.observe(document.documentElement, {
+            subtree: true,
+            childList: true,
+            characterData: true,
+            attributeFilter: CHECKED_ATTRIBUTES
+        });
+
+        return () => {
+            document.removeEventListener(PAGE_TITLE_SET, onTitle);
+            observer.disconnect();
+            window.clearTimeout(quiet);
+            window.clearTimeout(maxWait);
+        };
+    }, []);
+
+    return isReady;
+}
+
 export default function HeadlessUserbar() {
     // Public traffic never previews, so don't mount the loader (or its effect
     // and DOM node) at all outside preview. Gating here rather than inside the
@@ -44,7 +95,11 @@ export default function HeadlessUserbar() {
         return null;
     }
 
-    return <UserbarLoader />;
+    return <UserbarWhenPageIsReady />;
+}
+
+function UserbarWhenPageIsReady() {
+    return usePageIsReady() ? <UserbarLoader /> : null;
 }
 
 function UserbarLoader() {

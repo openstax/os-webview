@@ -56,11 +56,20 @@ export function setPageDescription(description?: string) {
     }
 }
 
-function setPageTitleAndDescription(title = 'OpenStax', description?: string) {
+// Fired once the page has its own title. Pages that are still loading get a
+// placeholder title first, which doesn't count.
+export const PAGE_TITLE_SET = 'page-title-set';
+
+function setPageTitleAndDescription(ownTitle?: string, description?: string) {
+    const title = ownTitle ?? 'OpenStax';
+
     setPageDescription(description);
     document.title = title.includes('OpenStax') ? title : `${title} - OpenStax`;
     document.getElementById('main')?.focus({preventScroll: true});
     announcePageTitle(document.title);
+    if (ownTitle) {
+        document.dispatchEvent(new CustomEvent(PAGE_TITLE_SET));
+    }
 }
 
 type Subject = {
