@@ -63,9 +63,9 @@ describe('confirmation', () => {
         render(<Component path='/confirmation/%63ontact/' />);
         expect(screen.getByRole('heading').textContent).toBe('Thanks for contacting us');
     });
-    it('shows the not found page for an unknown page', () => {
+    it('shows the not found page for an unknown page', async () => {
         render(<Component path='/confirmation/unknown' />);
-        expect(screen.getByRole('heading').textContent).toBe('Uh-oh, no page here');
+        expect((await screen.findByRole('heading')).textContent).toBe('Uh-oh, no page here');
     });
     it('does a contact thank you in a portal', async () => {
         render(<PortalComponent path='/my-portal/confirmation/contact' />);

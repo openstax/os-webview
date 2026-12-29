@@ -107,6 +107,9 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   count means anything; filter by the `cms_endpoint` tag to see one endpoint. `NotJsonError` gets an
   issue per endpoint. Call sites may report the same error object again; Sentry skips an object it
   has already captured.
+- A page renamed in the CMS has a redirect from its old address, but the server follows it only for
+  crawlers. `components/moved-page/moved-page.tsx` looks it up (`redirects/?path=`) and follows it in the
+  browser. Wrap any new not-found message in it; `pages/404/404` and the blog's missing article already are.
 - sfapi host (`src/app/models/sfapi.ts`) follows `accountHref`: dev and qa call
   `dev.salesforce.openstax.org`; staging and production call `salesforce.openstax.org`.
 - Book details "used in N classrooms, saving students $S" numbers come from sfapi

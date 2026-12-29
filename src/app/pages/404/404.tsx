@@ -1,8 +1,17 @@
 import React from 'react';
 import useDocumentHead from '~/helpers/use-document-head';
 import useLayoutContext from '~/contexts/layout';
+import MovedPage from '~/components/moved-page/moved-page';
 
 export default function Page() {
+    return (
+        <MovedPage>
+            <NotFound />
+        </MovedPage>
+    );
+}
+
+function NotFound() {
     useDocumentHead({
         title: '404 Not Found - OpenStax',
         noindex: true

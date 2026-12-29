@@ -8,6 +8,7 @@ import {FetchStateType} from '@openstax/ts-utils/fetch';
 import {usePageDataFetchState} from '~/helpers/use-page-data';
 import RawHTML from '~/components/jsx-helpers/raw-html';
 import usePortalContext from '~/contexts/portal';
+import MovedPage from '~/components/moved-page/moved-page';
 import {
     setPageTitleAndDescriptionFromBookData,
     BookData
@@ -61,7 +62,11 @@ function ArticleLoader({slug, onLoad}: ArticleArgs) {
     }
 
     if (data.error) {
-        return <ArticleNotFound />;
+        return (
+            <MovedPage>
+                <ArticleNotFound />
+            </MovedPage>
+        );
     }
 
     return <Article data={data} />;

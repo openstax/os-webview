@@ -1,6 +1,7 @@
 import React from 'react';
 import {render as originalRender, screen} from '@testing-library/preact';
 import {describe, it, expect} from '@jest/globals';
+import MemoryRouter from '~/../../test/helpers/future-memory-router';
 import {PortalContextProvider} from '~/contexts/portal';
 import {ArticleFromSlug} from '~/pages/blog/article/article';
 import useScrollProgress from '~/pages/blog/article/use-progress';
@@ -52,11 +53,15 @@ describe('blog/article', () => {
 
         expect(onload).not.toHaveBeenCalled();
     });
-    it('handles data load error with a friendly not-found message', () => {
+    it('handles data load error with a friendly not-found message', async () => {
         mockUsePageData.mockReturnValue({error: {message: 'whoops'}});
-        render(<ArticleFromSlug slug="whatever" onLoad={onload} />);
+        render(
+            <MemoryRouter initialEntries={['/blog/whatever']}>
+                <ArticleFromSlug slug="whatever" onLoad={onload} />
+            </MemoryRouter>
+        );
 
-        screen.getByRole('heading', {name: 'This post is no longer available'});
+        await screen.findByRole('heading', {name: 'This post is no longer available'});
         // The raw error/slug is no longer leaked to the reader.
         expect(screen.queryByText('whoops', {exact: false})).toBeNull();
     });

@@ -68,6 +68,7 @@ global.fetch = jest.fn().mockImplementation((...args) => {
     const isErrata7199 = (/errata[?/]7199/).test(args[0]);
     const isErrataResources = (/errata-fields\?field/).test(args[0]);
     const isErrataSummary = args[0] === 'https://cms-dev.openstax.org/apps/cms/api/pages/errata?format=json';
+    const isRedirectLookup = args[0].includes('/redirects/?path=');
     const isFlags = args[0].includes('/flags');
     const isFooter = (/api\/footer/).test(args[0]);
     const isFormHeading = (/form-headings/).test(args[0]);
@@ -198,7 +199,7 @@ global.fetch = jest.fn().mockImplementation((...args) => {
                 payload = searchSubject;
             } else if (isSfapiImpact) {
                 payload = {books: []};
-            } else if (isImage) {
+            } else if (isImage || isRedirectLookup) {
                 // ignore
             } else {
                 console.warn(
@@ -206,6 +207,11 @@ global.fetch = jest.fn().mockImplementation((...args) => {
                     `*** rejecting ${args[0]}\n` +
                     '*************'
                 );
+            }
+
+            if (isRedirectLookup) {
+                resolve({ok: false, status: 404});
+                return;
             }
 
             resolve({
