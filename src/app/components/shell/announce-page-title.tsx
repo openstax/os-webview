@@ -4,8 +4,7 @@ export default function announcePageTitle(title: string) {
     const el = document.getElementById('page-title-confirmation');
 
     el?.dispatchEvent(new window.CustomEvent('page-title', {
-        detail: title,
-        bubbles: true
+        detail: title
     }));
 }
 

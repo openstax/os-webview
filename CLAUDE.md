@@ -165,7 +165,8 @@ are accepted; any other version, a null, or a failed request is `error`. They re
 A `?preview` page loads Wagtail's userbar (`HeadlessUserbar`), which makes the CMS
 editor's Checks panel read the page: title, description, word count, accessibility.
 Wagtail reads it once, when the userbar loads, so `HeadlessUserbar` waits for the
-page's `page-title` event and for the DOM to stop changing (10 seconds at most).
+page's own title (`PAGE_TITLE_SET`, which placeholder titles don't fire) and for the
+DOM to stop changing (20 seconds at most).
 
 ### Code Splitting
 - `src/app/helpers/jit-load.tsx` — lazy loading wrapper using `React.lazy` + `Suspense`

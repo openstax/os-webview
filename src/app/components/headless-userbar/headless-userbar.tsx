@@ -1,5 +1,6 @@
 import React from 'react';
 import {assertNotNull} from '~/helpers/data';
+import {PAGE_TITLE_SET} from '~/helpers/use-document-head';
 
 // While previewing a draft, Wagtail redirects the editor here with a `?preview`
 // query parameter (see the CMS `serve_preview`). Loading Wagtail's userbar on
@@ -22,7 +23,13 @@ const userbarScripts = [
 ];
 
 const QUIET_MS = 1000;
-const MAX_WAIT_MS = 10000;
+const MAX_WAIT_MS = 20000;
+
+// What the checks read. Leaves out class and style, which animations change nonstop.
+const CHECKED_ATTRIBUTES = [
+    'alt', 'aria-describedby', 'aria-hidden', 'aria-label', 'aria-labelledby',
+    'content', 'hidden', 'href', 'role', 'src', 'title'
+];
 
 function isPreviewing() {
     return new URLSearchParams(window.location.search).has('preview');
@@ -59,11 +66,16 @@ function usePageIsReady() {
         };
         const observer = new MutationObserver(restart);
 
-        document.addEventListener('page-title', onTitle);
-        observer.observe(document.documentElement, {childList: true, subtree: true});
+        document.addEventListener(PAGE_TITLE_SET, onTitle);
+        observer.observe(document.documentElement, {
+            subtree: true,
+            childList: true,
+            characterData: true,
+            attributeFilter: CHECKED_ATTRIBUTES
+        });
 
         return () => {
-            document.removeEventListener('page-title', onTitle);
+            document.removeEventListener(PAGE_TITLE_SET, onTitle);
             observer.disconnect();
             window.clearTimeout(quiet);
             window.clearTimeout(maxWait);

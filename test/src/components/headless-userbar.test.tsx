@@ -1,5 +1,6 @@
 import React from 'react';
 import {act, render, waitFor} from '@testing-library/preact';
+import useDocumentHead, {PAGE_TITLE_SET} from '~/helpers/use-document-head';
 import HeadlessUserbar from '~/components/headless-userbar/headless-userbar';
 
 function setLocation(pathAndSearch: string) {
@@ -7,7 +8,7 @@ function setLocation(pathAndSearch: string) {
 }
 
 function announceTitle() {
-    document.dispatchEvent(new CustomEvent('page-title', {detail: 'A page'}));
+    document.dispatchEvent(new CustomEvent(PAGE_TITLE_SET));
 }
 
 function advance(ms: number) {
@@ -101,6 +102,44 @@ describe('HeadlessUserbar', () => {
             expect(global.fetch).toHaveBeenCalledTimes(1);
         });
 
+        it.each([
+            ['text', (p: HTMLElement) => {(p.firstChild as Text).data = 'new';}],
+            ['an attribute the checks read', (p: HTMLElement) => p.setAttribute('aria-hidden', 'true')]
+        ])('waits again when %s changes', async (_, change) => {
+            const {container} = render(<HeadlessUserbar />);
+            const p = document.createElement('p');
+
+            p.textContent = 'old';
+            container.appendChild(p);
+            await Promise.resolve();
+            announceTitle();
+            advance(900);
+            change(p);
+            await Promise.resolve();
+            advance(900);
+            expect(global.fetch).not.toHaveBeenCalled();
+            advance(100);
+            expect(global.fetch).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps waiting on a placeholder title while the CMS is slow', async () => {
+            function Page({title}: {title?: string}) {
+                useDocumentHead({title});
+                return <HeadlessUserbar />;
+            }
+            const {rerender} = render(<Page />);
+
+            await Promise.resolve();
+            advance(6000);
+            expect(global.fetch).not.toHaveBeenCalled();
+
+            rerender(<Page title="A slow post" />);
+            await Promise.resolve();
+            advance(1000);
+            expect(document.title).toBe('A slow post - OpenStax');
+            expect(global.fetch).toHaveBeenCalledTimes(1);
+        });
+
         it('ignores changes before the page has a title', async () => {
             const {container} = render(<HeadlessUserbar />);
 
@@ -110,10 +149,10 @@ describe('HeadlessUserbar', () => {
             expect(global.fetch).not.toHaveBeenCalled();
         });
 
-        it('loads after 10 seconds on a page that never sets a title', () => {
+        it('loads after 20 seconds on a page that never sets a title', () => {
             render(<HeadlessUserbar />);
 
-            advance(9999);
+            advance(19999);
             expect(global.fetch).not.toHaveBeenCalled();
             advance(1);
             expect(global.fetch).toHaveBeenCalledTimes(1);
@@ -124,7 +163,7 @@ describe('HeadlessUserbar', () => {
 
             announceTitle();
             unmount();
-            advance(10000);
+            advance(20000);
             expect(global.fetch).not.toHaveBeenCalled();
         });
     });
