@@ -8,15 +8,23 @@ import {
 import useBlogSearchParams from '../use-blog-search-params';
 import uniqBy from 'lodash/uniqBy';
 
-type PopulatedBlurbData = Exclude<Parameters<typeof blurbModel>[0], null>;
+export type SearchResult = Exclude<Parameters<typeof blurbModel>[0], null>;
+
+export function toBlurbs(results: SearchResult[]) {
+    return uniqBy(results, 'id').map((data) => {
+        data.heading = data.title;
+        data.subheading = '';
+        return blurbModel(camelCaseKeys(data) as BlurbData) as PopulatedBlurbModel;
+    });
+}
 
 // The `news` source page from search/v2/; results are the same raw item
-// shape the old bare-array endpoint returned (see PopulatedBlurbData above).
+// shape the old bare-array endpoint returned (see SearchResult above).
 type SearchV2Response = {
     sources: {
         news: {
             total: number;
-            results: PopulatedBlurbData[];
+            results: SearchResult[];
         };
     };
 };
@@ -63,13 +71,8 @@ export default function useAllArticles(page: number, pageSize: number) {
                 return;
             }
             const {results, total: newTotal} = response.sources.news;
-            const articles = uniqBy(results, 'id').map((data) => {
-                data.heading = data.title;
-                data.subheading = '';
-                return blurbModel(camelCaseKeys(data) as BlurbData) as PopulatedBlurbModel;
-            });
 
-            setAllArticles(articles);
+            setAllArticles(toBlurbs(results));
             setTotal(newTotal);
             setIsLoading(false);
         }).catch(() => {

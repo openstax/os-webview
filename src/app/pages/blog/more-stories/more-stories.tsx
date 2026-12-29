@@ -9,6 +9,24 @@ import usePortalContext from '~/contexts/portal';
 import './more-stories.scss';
 import Section from '~/components/explore-page/section/section';
 
+export function BlurbCards({articles, listName, openInNewWindow}: {
+    articles: PopulatedBlurbModel[];
+    listName: string;
+    openInNewWindow?: boolean;
+}) {
+    const {setPath} = useBlogContext();
+
+    return (
+        <div className="latest-blurbs cards" data-analytics-content-list={listName}>
+            {articles.map((article) => (
+                <div className="card" key={article.articleSlug}>
+                    <ArticleSummary {...{...article, setPath, openInNewWindow, HeadTag: 'h3'}} />
+                </div>
+            ))}
+        </div>
+    );
+}
+
 export function LatestBlurbs({
     page,
     pageSize,
@@ -22,7 +40,7 @@ export function LatestBlurbs({
 }) {
     const numberNeeded = page * pageSize;
     const latestStories = useLatestBlogEntries(numberNeeded);
-    const {setPath, topicStories} = useBlogContext();
+    const {topicStories} = useBlogContext();
 
     if (!latestStories) {
         return null;
@@ -33,25 +51,7 @@ export function LatestBlurbs({
         .filter((article) => exceptSlug !== article.articleSlug)
         .slice((page - 1) * pageSize, numberNeeded) as PopulatedBlurbModel[];
 
-    return (
-        <div
-            className="latest-blurbs cards"
-            data-analytics-content-list="Latest Blog Posts"
-        >
-            {articles.map((article) => (
-                <div className="card" key={article.articleSlug}>
-                    <ArticleSummary
-                        {...{
-                            ...article,
-                            setPath,
-                            openInNewWindow,
-                            HeadTag: 'h3'
-                        }}
-                    />
-                </div>
-            ))}
-        </div>
-    );
+    return <BlurbCards articles={articles} listName="Latest Blog Posts" openInNewWindow={openInNewWindow} />;
 }
 
 export default function MoreStories({

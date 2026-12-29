@@ -1,8 +1,9 @@
 @import 'pattern-library/core/pattern-library/headers';
 
-.how-using {
+.book-use {
     display: grid;
     gap: 1.5rem;
+    margin-bottom: 3rem;
     margin-top: 2rem;
 
     .book-card {
@@ -46,42 +47,32 @@
         }
     }
 
-    .field-group {
-        display: grid;
-        align-content: start;
-        gap: 0.25rem;
-
-        &:last-child {
-            align-self: end;
-        }
-    }
-
-    .compact-label {
-        @include set-font(body-regular);
-
-        color: text-color(normal);
-        font-weight: 600;
-    }
-
-    .hint {
+    > .hint,
+    .year-before .hint {
         @include set-font(helper-label);
 
         color: text-color(helper);
         font-style: italic;
-        margin-bottom: 0.25rem;
     }
 
-    [type="number"] {
-        max-width: 100%;
+    .used-before {
+        align-items: center;
+        cursor: pointer;
+        display: flex;
+        gap: 1rem;
+
+        [type="checkbox"] {
+            flex-shrink: 0;
+            height: 2rem;
+            margin: 0;
+            transform: none;
+            width: 2rem;
+        }
     }
 
-    .has-error {
-        background-color: ui-color(error-bg);
-        border-color: ui-color(error-border);
-        color: ui-color(error-fg);
-    }
-
-    .invalid-message {
-        margin-top: $normal-margin;
+    .year-before-counts {
+        display: grid;
+        gap: 1.5rem;
+        margin: 1.5rem 0 0 3rem;
     }
 }

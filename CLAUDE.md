@@ -80,6 +80,8 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   `adoptions/renewal-status` and posts to the same Pardot handler as `/renewal-form`, through a hidden iframe.
   The page cannot see whether Pardot accepted the submission. `renewal-fields.tsx` holds the fields both forms send.
   The popup can only report English, so anyone with a book in another language gets a link to the full form.
+  `/renewal-form` preselects the editions used last year: a translation's `salesforce_abbreviation` in the CMS must
+  be the Salesforce book name plus the language, like `Precalc [Spanish]`, or the English edition is preselected.
   To measure it, use `popup-one-tap`: it is the nudge placement on views and clicks, and `from=popup-one-tap` in
   `Adoption__c.Tracking_Parameters__c`. `from=popup` there means the popup's link to the full form. PostHog gets
   `renewal_submitted` when the post finishes; `/renewal-form` doesn't send it.
@@ -105,6 +107,12 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   count means anything; filter by the `cms_endpoint` tag to see one endpoint. `NotJsonError` gets an
   issue per endpoint. Call sites may report the same error object again; Sentry skips an object it
   has already captured.
+- A page renamed in the CMS has a redirect from its old address, but the server follows it only for
+  crawlers. `components/moved-page/moved-page.tsx` looks it up (`redirects/?path=`) and follows it in the
+  browser. Wrap any new not-found message in it; `pages/404/404` and the blog's missing article already are.
+  With no redirect, the missing article searches the blog for the words in its address and shows those posts.
+  PostHog gets `page_not_found` (`path`, `reason`) and `moved_page_redirected` (`from_path`, `to_url`). They use
+  `captureEventWhenLoaded`, because `captureEvent` drops anything sent before GTM has loaded PostHog.
 - sfapi host (`src/app/models/sfapi.ts`) follows `accountHref`: dev and qa call
   `dev.salesforce.openstax.org`; staging and production call `salesforce.openstax.org`.
 - Book details "used in N classrooms, saving students $S" numbers come from sfapi
@@ -137,6 +145,13 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   while a search is running. Until the name is resolved the input is invalid, so a form cannot be submitted
   without the school type and location. Typing a listed name in full selects that school only when one
   school has the name; when several do, the visitor has to pick one or say theirs is not listed.
+- `/adoption` and `/renewal-form` share `src/app/components/adoption-questions/`: which books, for which
+  school year, and students per book. Each report is about one year: the current one, or the coming one from
+  April to June. `?year=2027` in a link overrides that (last, this and next year only); renewal emails use it.
+  The year before is asked for separately, with its own counts, and only when sfapi doesn't have it, because
+  a new count replaces the one in Salesforce. Don't send one count for several years.
+  `helpers/adoption-json.ts` writes `adoption_json`, one entry per book per year. `/interest` shares the
+  book selector and `StudentCount`, but reports one total in `number_of_students`.
 - Logged-in visitors on the adoption and renewal forms see `src/app/components/school-on-file/` instead of a
   school field. It links to the Accounts profile, the one place a person changes their school, because
   Salesforce files an adoption under the school on the person's Contact and ignores the `school` a form

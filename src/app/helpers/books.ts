@@ -62,6 +62,14 @@ export function salesforceTitles(books: Book[]) {
     );
 }
 
+// Each translation is its own title, named like `Precalc [Spanish]`
+export function editionsUsed(titles: SalesforceBook[], name: string, languages: string[] = []) {
+    const values = languages.map((l) => l === 'English' ? name : `${name} [${l}]`);
+    const editions = titles.filter(({value}) => values.includes(value));
+
+    return editions.length > 0 ? editions : titles.filter(({value}) => value === name);
+}
+
 export function subjects(sfTitles: SalesforceBook[]) {
     return sfTitles
         .reduce<string[]>((a, b) => a.concat(b.subjects), [])

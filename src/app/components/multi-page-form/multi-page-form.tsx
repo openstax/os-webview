@@ -84,7 +84,7 @@ function MultiPageFormInContext({
                     }}
                 >
                     <MarkupChildren children={children} />
-                    <PageCount />
+                    {children.length > 1 && <PageCount />}
                     {submitting && (
                         <div className="big-message">Submitting...</div>
                     )}

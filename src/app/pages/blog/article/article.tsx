@@ -7,7 +7,8 @@ import React, {useState, useRef} from 'react';
 import {FetchStateType} from '@openstax/ts-utils/fetch';
 import {usePageDataFetchState} from '~/helpers/use-page-data';
 import RawHTML from '~/components/jsx-helpers/raw-html';
-import usePortalContext from '~/contexts/portal';
+import MovedPage from '~/components/moved-page/moved-page';
+import ArticleNotFound from './article-not-found';
 import {
     setPageTitleAndDescriptionFromBookData,
     BookData
@@ -61,25 +62,14 @@ function ArticleLoader({slug, onLoad}: ArticleArgs) {
     }
 
     if (data.error) {
-        return <ArticleNotFound />;
+        return (
+            <MovedPage>
+                <ArticleNotFound slug={slug.replace(/^news\//, '')} />
+            </MovedPage>
+        );
     }
 
     return <Article data={data} />;
-}
-
-function ArticleNotFound() {
-    const {linkPrefix} = usePortalContext();
-
-    return (
-        <div className="text-content article-not-found">
-            <h1>This post is no longer available</h1>
-            <p>
-                The story you&rsquo;re looking for may have been moved or taken
-                down. Browse our latest blog posts below, or head back to the{' '}
-                <a href={`${linkPrefix}/blog`}>OpenStax blog</a>.
-            </p>
-        </div>
-    );
 }
 
 export function Article({data}: {data: ArticleData}) {

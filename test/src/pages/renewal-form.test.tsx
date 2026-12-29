@@ -1,5 +1,5 @@
 import React from 'react';
-import {fireEvent, render, screen} from '@testing-library/preact';
+import {render, screen} from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import ShellContextProvider from '../../helpers/shell-context';
 import MemoryRouter from '~/../../test/helpers/future-memory-router';
@@ -8,8 +8,6 @@ import * as UUC from '~/contexts/user';
 import * as UA from '~/models/renewals';
 import userModel from '../data/userModel';
 import userStatus from '../data/userStatus';
-import allBooks from '../data/sf-all-books';
-import * as SFBC from '~/components/multiselect/book-tags/sf-book-context';
 
 const mockNavigate = jest.fn();
 // option necessary when using fake timers
@@ -24,6 +22,19 @@ jest.mock('react-router-dom', () => ({
     ...jest.requireActual('react-router-dom'),
     useNavigate: () => mockNavigate
 }));
+
+// The only Spanish edition in the test data that pairs with an English one is coming soon
+jest.mock('~/models/books', () => {
+    const actual = jest.requireActual('~/models/books');
+
+    return {
+        ...actual,
+        fetchAllBooks: actual.fetchAllBooks.then((books: object[]) =>
+            // eslint-disable-next-line camelcase
+            books.map((book) => ({...book, book_state: 'live'}))
+        )
+    };
+});
 
 jest.useFakeTimers();
 describe('renewal-form', () => {
@@ -61,7 +72,7 @@ describe('renewal-form', () => {
         // @ts-expect-error missing properties
         jest.spyOn(UUC, 'default').mockReturnValue(userContextDefault);
         render(<Component />);
-        screen.getByRole('button');
+        screen.getByRole('button', {name: 'Submit'});
     });
     it('shows a pending school change without posting it', () => {
         // @ts-expect-error missing properties
@@ -74,66 +85,87 @@ describe('renewal-form', () => {
         screen.getByText('Texas Tech');
         expect(document.querySelector<HTMLInputElement>('[name="school"]')?.value).toBe('Test University');
     });
-    it('initializes with existing adoptions', async () => {
+    it('posts the books, the return address and no more than once per click', async () => {
         // @ts-expect-error missing properties
         jest.spyOn(UUC, 'default').mockReturnValue(userContextDefault);
         jest.spyOn(UA, 'default').mockReturnValue({
-            Books: [{name: 'Biology', students: 12}]
+            Books: [{name: 'Biology', students: 12}, {name: 'Precalc', students: 30}]
         });
-        render(<Component path="/?returnTo=some-page" />);
-        screen.getByText('What books are you using?');
+        const submit = jest.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => undefined);
+        const field = (name: string) =>
+            document.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value;
 
-        const input = await screen.findByRole('spinbutton');
-
-        await user.type(input, '{selectall}10');
-        expect(
-            document.querySelector<HTMLInputElement>('[name="success_location"')
-                ?.value
-        ).toBe('some-page');
-
-        // Filter results
-        const filterInput = screen.getByRole('textbox');
-
-        await user.click(filterInput);
-        await user.type(filterInput, 'mat');
-
-        expect(screen.getAllByRole('option')).toHaveLength(12);
-
-        // Remove an adoption
-        const remove = screen.getByRole('button', {name: 'remove'});
-
-        await user.click(remove);
-        expect(screen.queryByRole('spinbutton')).toBeNull();
-
-        // Operate BookOption by key
-        const options = screen.getAllByRole('option');
-
-        expect(options).toHaveLength(12);
-        // Selects Spanish Calculus
-        const myOption = options[1];
-
-        myOption.focus();
-        // Select book
-        fireEvent.keyDown(myOption, {key: ' '});
-        // Deselect book
-        fireEvent.keyDown(myOption, {key: ' '});
-        // Toggle book section
-        fireEvent.keyDown(myOption, {key: 'Escape'});
+        render(<Component path="/?from=popup&returnTo=some-page" />);
+        await screen.findAllByRole('spinbutton');
+        expect(field('success_location')).toBe('some-page');
+        expect(field('subject_interest')).toBe('Biology;Precalc');
+        await user.click(screen.getByRole('button', {name: 'Submit'}));
+        expect(submit).toHaveBeenCalledTimes(1);
+        submit.mockRestore();
     });
-    it('handles missing adoptions', async () => {
+    it('does not submit without a book', async () => {
         // @ts-expect-error missing properties
         jest.spyOn(UUC, 'default').mockReturnValue(userContextDefault);
-        jest.spyOn(UA, 'default').mockReturnValue(undefined);
-        const sfContext = {
-            subjects: ['Business', 'Math'],
-            allBooks,
-            books: [],
-            filter: '',
-            setFilter: jest.fn()
-        };
+        jest.spyOn(UA, 'default').mockReturnValue({Books: []});
+        const submit = jest.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => undefined);
 
-        jest.spyOn(SFBC, 'default').mockReturnValue(sfContext);
         render(<Component />);
-        screen.getByText('...fetching adoption info...');
+        await user.click(await screen.findByRole('button', {name: 'Submit'}));
+        expect(submit).not.toHaveBeenCalled();
+        submit.mockRestore();
+    });
+    describe('editions used last year', () => {
+        async function submittedBooks(Books: UA.Adoption['Books']) {
+            // @ts-expect-error missing properties
+            jest.spyOn(UUC, 'default').mockReturnValue(userContextDefault);
+            jest.spyOn(UA, 'default').mockReturnValue({Books});
+            render(<Component />);
+            await screen.findAllByRole('spinbutton');
+            const json = document.querySelector<HTMLInputElement>('[name="adoption_json"]')!.value;
+
+            return JSON.parse(json).Books.map(
+                ({name, language, students}: Record<string, unknown>) => [name, language, students]
+            );
+        }
+
+        it('selects the Spanish edition', async () => {
+            expect(await submittedBooks([
+                {name: 'Precalc', students: 30, languages: ['Spanish']},
+                {name: 'Biology', students: 12, languages: ['English']}
+            ])).toEqual([['Precalc', 'Spanish', 30], ['Biology', 'English', 12]]);
+        });
+        it('selects both editions when both were used', async () => {
+            const books = await submittedBooks([
+                {name: 'Precalc', students: 30, languages: ['English', 'Spanish']}
+            ]);
+
+            expect(books).toHaveLength(2);
+            expect(books).toEqual(expect.arrayContaining([
+                ['Precalc', 'English', 30], ['Precalc', 'Spanish', 30]
+            ]));
+        });
+        it('keeps every book used last year, even past the selection limit', async () => {
+            const others = ['Biology', 'AP Bio', 'Algebra and Trigonometry', 'Calculus'];
+
+            expect(await submittedBooks([
+                {name: 'Precalc', students: 30, languages: ['English', 'Spanish']},
+                ...others.map((name) => ({name, students: 12, languages: ['English']}))
+            ])).toEqual([
+                ['Precalc', 'English', 30],
+                ['Precalc', 'Spanish', 30],
+                ...others.map((name) => [name, 'English', 12])
+            ]);
+        });
+        it('selects the English edition when the one used is not listed', async () => {
+            expect(await submittedBooks([
+                {name: 'Biology', students: 12, languages: ['Polish']}
+            ])).toEqual([['Biology', 'English', 12]]);
+        });
+        it('skips a book that is no longer listed', async () => {
+            expect(await submittedBooks([
+                {name: 'Gone', students: 5},
+                {name: 'Biology', students: 12}
+            ])).toEqual([['Biology', 'English', 12]]);
+        });
     });
 });

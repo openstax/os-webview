@@ -96,10 +96,6 @@ export function BookTagsContextProvider({
     );
 }
 
-export function useBookTagsContext() {
-    return {...useMultiselectContext(), ...useSFBookContext()};
-}
-
 type MultiselectArgs = Parameters<typeof Multiselect>[0];
 
 export default function BookTagsMultiselect(passThruProps: MultiselectArgs) {

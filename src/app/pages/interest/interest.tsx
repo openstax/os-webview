@@ -12,7 +12,7 @@ import BookSelector, {
 } from '~/components/book-selector/book-selector';
 import useFormTarget from '~/components/form-target/form-target';
 import useSalesforceContext from '~/contexts/salesforce';
-import FormInput from '~/components/form-input/form-input';
+import StudentCount from '~/components/student-count/student-count';
 import FormCheckboxgroup from '~/components/form-checkboxgroup/form-checkboxgroup';
 import TrackingParameters from '~/components/tracking-parameters/tracking-parameters';
 import {useIntl} from 'react-intl';
@@ -93,9 +93,10 @@ function HowDidYouHear() {
 function BookSelectorPage({
     selectedBooksRef
 }: {
-    selectedBooksRef: React.MutableRefObject<unknown>;
+    selectedBooksRef: React.MutableRefObject<SalesforceBook[]>;
 }) {
     const [selectedBooks, toggleBook] = useSelectedBooks();
+    const [students, setStudents] = useState('');
     const bookList = selectedBooks.map((b) => b.value).join('; ');
     const {formatMessage} = useIntl();
 
@@ -109,15 +110,12 @@ function BookSelectorPage({
                 toggleBook={toggleBook}
                 limit={5}
             />
-            <FormInput
-                longLabel={formatMessage({id: 'interest.students-prompt'})}
-                inputProps={{
-                    name: 'number_of_students',
-                    type: 'number',
-                    min: '1',
-                    max: '999',
-                    required: true
-                }}
+            <StudentCount
+                label={formatMessage({id: 'interest.students-prompt'})}
+                hint={formatMessage({id: 'interest.students-hint'})}
+                name="number_of_students"
+                value={students}
+                onChange={setStudents}
             />
             <input type="hidden" name="subject_interest" value={bookList} />
             <HowDidYouHear />
@@ -144,7 +142,9 @@ function FacultyForm({
     const {interestUrl} = useSalesforceContext();
 
     function validatePage(page: number) {
-        return Boolean(page !== 1 || position !== 'Student');
+        return page === 1
+            ? position !== 'Student'
+            : selectedBooksRef.current.length > 0;
     }
 
     const doSubmit = React.useCallback(

@@ -60,6 +60,12 @@ export function captureEvent(event: string, properties?: Properties) {
     getPostHog()?.capture(event, properties);
 }
 
+/** For events that can happen as the page loads, before GTM has loaded PostHog.
+ *  Later events can come first, so pass the path instead of relying on $pathname. */
+export function captureEventWhenLoaded(event: string, properties?: Properties) {
+    whenPostHogLoads((posthog) => posthog.capture(event, properties));
+}
+
 // reset() also clears registered properties, but these describe the visit, not
 // the person, so they are put back.
 const registeredProperties: Properties = {};
