@@ -120,6 +120,48 @@ describe('renewal-form', () => {
         // Toggle book section
         fireEvent.keyDown(myOption, {key: 'Escape'});
     });
+    describe('editions used last year', () => {
+        async function submittedBooks(Books: UA.Adoption['Books']) {
+            // @ts-expect-error missing properties
+            jest.spyOn(UUC, 'default').mockReturnValue(userContextDefault);
+            jest.spyOn(UA, 'default').mockReturnValue({Books});
+            render(<Component />);
+            await screen.findAllByRole('spinbutton');
+            const json = document.querySelector<HTMLInputElement>('[name="adoption_json"]')!.value;
+
+            return JSON.parse(json).Books.map(
+                ({name, language, students}: Record<string, unknown>) => [name, language, students]
+            );
+        }
+
+        it('selects the Spanish edition', async () => {
+            expect(await submittedBooks([
+                {name: 'Precalc', students: 30, languages: ['Spanish']},
+                {name: 'Biology', students: 12, languages: ['English']}
+            ])).toEqual([['Precalc', 'Spanish', 30], ['Biology', 'English', 12]]);
+        });
+        it('selects both editions when both were used', async () => {
+            const books = await submittedBooks([
+                {name: 'Precalc', students: 30, languages: ['English', 'Spanish']}
+            ]);
+
+            expect(books).toHaveLength(2);
+            expect(books).toEqual(expect.arrayContaining([
+                ['Precalc', 'English', 30], ['Precalc', 'Spanish', 30]
+            ]));
+        });
+        it('selects the English edition when the one used is not listed', async () => {
+            expect(await submittedBooks([
+                {name: 'Biology', students: 12, languages: ['Polish']}
+            ])).toEqual([['Biology', 'English', 12]]);
+        });
+        it('skips a book that is no longer listed', async () => {
+            expect(await submittedBooks([
+                {name: 'Gone', students: 5},
+                {name: 'Biology', students: 12}
+            ])).toEqual([['Biology', 'English', 12]]);
+        });
+    });
     it('handles missing adoptions', async () => {
         // @ts-expect-error missing properties
         jest.spyOn(UUC, 'default').mockReturnValue(userContextDefault);
