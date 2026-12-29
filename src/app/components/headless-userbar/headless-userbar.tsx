@@ -21,6 +21,9 @@ const userbarScripts = [
     `${apiOrigin}/static/wagtailadmin/js/userbar.js`
 ];
 
+const QUIET_MS = 1000;
+const MAX_WAIT_MS = 10000;
+
 function isPreviewing() {
     return new URLSearchParams(window.location.search).has('preview');
 }
@@ -34,6 +37,42 @@ function appendScript(parent: HTMLElement, src: string) {
     parent.appendChild(script);
 }
 
+// Wagtail runs its checks once, as soon as the userbar loads, so before the page
+// has rendered they would report on index.html's title, description and content.
+function usePageIsReady() {
+    const [isReady, setIsReady] = React.useState(false);
+
+    React.useEffect(() => {
+        const done = () => setIsReady(true);
+        const maxWait = window.setTimeout(done, MAX_WAIT_MS);
+        let quiet: number | undefined;
+        let hasTitle = false;
+        const restart = () => {
+            if (hasTitle) {
+                window.clearTimeout(quiet);
+                quiet = window.setTimeout(done, QUIET_MS);
+            }
+        };
+        const onTitle = () => {
+            hasTitle = true;
+            restart();
+        };
+        const observer = new MutationObserver(restart);
+
+        document.addEventListener('page-title', onTitle);
+        observer.observe(document.documentElement, {childList: true, subtree: true});
+
+        return () => {
+            document.removeEventListener('page-title', onTitle);
+            observer.disconnect();
+            window.clearTimeout(quiet);
+            window.clearTimeout(maxWait);
+        };
+    }, []);
+
+    return isReady;
+}
+
 export default function HeadlessUserbar() {
     // Public traffic never previews, so don't mount the loader (or its effect
     // and DOM node) at all outside preview. Gating here rather than inside the
@@ -44,7 +83,11 @@ export default function HeadlessUserbar() {
         return null;
     }
 
-    return <UserbarLoader />;
+    return <UserbarWhenPageIsReady />;
+}
+
+function UserbarWhenPageIsReady() {
+    return usePageIsReady() ? <UserbarLoader /> : null;
 }
 
 function UserbarLoader() {
