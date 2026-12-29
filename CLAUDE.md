@@ -100,9 +100,11 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   (`CMS returned text/html instead of JSON (HTTP 502) for <path>`). Keep the browser's own error
   text out of their messages: each engine words it differently, and those wordings are on
   Sentry's noise lists. `CmsUnreachableError` keeps it in `reason`, which Sentry shows as extra
-  data. `applyCmsRules` in `beforeSend` keeps the first of each kind per endpoint per page load,
-  so each endpoint is one Sentry issue (unreachable at warning level). Call sites may report the
-  same error object again; Sentry skips an object it has already captured.
+  data. `applyCmsRules` in `beforeSend` keeps the first of each kind per endpoint per page load.
+  Every `CmsUnreachableError` goes to one Sentry issue at warning level, because only a jump in the
+  count means anything; filter by the `cms_endpoint` tag to see one endpoint. `NotJsonError` gets an
+  issue per endpoint. Call sites may report the same error object again; Sentry skips an object it
+  has already captured.
 - sfapi host (`src/app/models/sfapi.ts`) follows `accountHref`: dev and qa call
   `dev.salesforce.openstax.org`; staging and production call `salesforce.openstax.org`.
 - Book details "used in N classrooms, saving students $S" numbers come from sfapi
