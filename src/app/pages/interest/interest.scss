@@ -24,10 +24,6 @@
         display: grid;
         grid-gap: 4rem;
         margin-bottom: 4rem;
-
-        > .form-input > .control-group {
-            margin-bottom: 0;
-        }
     }
 
     .text-content {
@@ -38,9 +34,5 @@
         @include set-font(helper-label);
         color: text-color(helper);
         font-style: italic;
-    }
-
-    [type="number"] {
-        max-width: 20rem;
     }
 }

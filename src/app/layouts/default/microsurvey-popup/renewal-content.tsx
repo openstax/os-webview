@@ -2,6 +2,7 @@ import React from 'react';
 import {useLocation} from 'react-router-dom';
 import useUserContext from '~/contexts/user';
 import settings from '~/helpers/window-settings';
+import adoptionJson from '~/helpers/adoption-json';
 import {captureEvent} from '~/helpers/posthog';
 import useFormTarget from '~/components/form-target/form-target';
 import RenewalFields from '~/components/renewal-fields/renewal-fields';
@@ -83,11 +84,16 @@ function RenewalForm({offer, submitting, onSubmit}: {
                 uuid={uuid}
                 source="popup"
                 trackingUrl={`${window.location.origin}${pathname}?from=${CHANNEL}`}
-                books={books.map(({name}) => ({
-                    name,
-                    students: counts[name]
-                }))}
-                year={baseYear.toString()}
+                books={books.map(({name}) => name)}
+            />
+            <input
+                type="hidden"
+                name="adoption_json"
+                value={adoptionJson(books.map(({name}) => ({
+                    value: name,
+                    students: counts[name],
+                    baseYear
+                })))}
             />
             <input type="hidden" name="first_name" value={userStatus.firstName} />
             <input type="hidden" name="last_name" value={userStatus.lastName} />

@@ -1,6 +1,6 @@
 import React from 'react';
 import {render, screen, waitFor} from '@testing-library/preact';
-import useAdoptions from '~/models/renewals';
+import useAdoptions, {lastCounts} from '~/models/renewals';
 import * as FC from '~/helpers/page-data-utils';
 import * as SFAPI from '~/models/sfapi';
 
@@ -58,5 +58,29 @@ describe('models/renewals', () => {
         await waitFor(() => screen.getByText('loading'));
         expect(mockCms).not.toHaveBeenCalled();
         expect(mockSfapi).not.toHaveBeenCalled();
+    });
+    describe('years on file', () => {
+        function Years() {
+            return <div>{`years: ${useAdoptions('1234')?.yearsOnFile}`}</div>;
+        }
+
+        it.each([
+            [{base_year: 2026, prior_base_year: 2024, reason: 'confirmed_prior_not_current'}, '2024'],
+            [{base_year: 2026, prior_base_year: 2025, reason: 'already_confirmed_current'}, '2025,2026'],
+            [{base_year: 2026, prior_base_year: null, reason: 'already_confirmed_current'}, '2026'],
+            [{code: 404, detail: 'No contact found.'}, ''],
+            [{code: 401, detail: 'Not logged in.'}, 'undefined'],
+            [null, 'undefined']
+        ])('reads %j', async (status, years) => {
+            mockSfapi.mockResolvedValue(status);
+            render(<Years />);
+            await waitFor(() => expect(document.body.textContent).toBe(`years: ${years}`));
+        });
+    });
+    it('gives each edition the count for its book', () => {
+        expect(lastCounts({Books: [
+            {name: 'Precalc', students: 30, languages: ['English', 'Spanish']},
+            {name: 'Biology', students: 12}
+        ]})).toEqual({Precalc: 30, 'Precalc [Spanish]': 30, Biology: 12});
     });
 });

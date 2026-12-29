@@ -2,7 +2,7 @@ import React, {useState, useCallback} from 'react';
 import {useDataFromPromise} from '~/helpers/page-data-utils';
 import LoadingPlaceholder from '~/components/loading-placeholder/loading-placeholder';
 import {fetchAllBooks} from '~/models/books';
-import {salesforceTitles, subjects as subjectsOf, SalesforceBook} from '~/helpers/books';
+import {editionsUsed, salesforceTitles, subjects as subjectsOf, SalesforceBook} from '~/helpers/books';
 import BookCheckbox from '~/components/book-checkbox/book-checkbox';
 import {useIntl} from 'react-intl';
 import {useFirstSearchArgument} from './after-form-submit';
@@ -202,23 +202,22 @@ function useHintText(selectedCount: number, limit?: number) {
     return `Maximum ${limit} selected`;
 }
 
+type UsedBook = {name: string; languages?: string[]};
+
 function useBooksToPreselect(
     books: SalesforceBook[],
-    preselectedValues?: string[]
+    usedBooks?: UsedBook[]
 ) {
     const urlTitle = useFirstSearchArgument();
-    const allValues = React.useMemo(() => {
-        const vals = preselectedValues ? [...preselectedValues] : [];
-
-        if (urlTitle) {
-            vals.push(urlTitle);
-        }
-        return vals;
-    }, [preselectedValues, urlTitle]);
 
     return React.useMemo(
-        () => books.filter((b) => allValues.includes(b.value)),
-        [books, allValues]
+        () => [
+            ...(usedBooks ?? []).flatMap(
+                ({name, languages}) => editionsUsed(books, name, languages)
+            ),
+            ...books.filter((b) => b.value === urlTitle)
+        ],
+        [books, usedBooks, urlTitle]
     );
 }
 
@@ -226,20 +225,23 @@ function usePreselection(
     books: SalesforceBook[],
     selectedBooks: SalesforceBook[],
     toggleBook: (b: SalesforceBook) => void,
-    preselectedValues?: string[]
+    usedBooks?: UsedBook[]
 ) {
-    const toSelect = useBooksToPreselect(books, preselectedValues);
-    const [done, setDone] = React.useState(false);
+    const toSelect = useBooksToPreselect(books, usedBooks);
+    // Once each, so a book the visitor removes stays removed
+    const preselected = React.useRef(new Set<string>());
 
     React.useEffect(() => {
-        if (done || toSelect.length === 0) {
-            return;
-        }
-        toSelect
-            .filter((b) => !selectedBooks.includes(b))
-            .forEach(toggleBook);
-        setDone(true);
-    }, [done, toSelect, selectedBooks, toggleBook]);
+        toSelect.forEach((book) => {
+            if (preselected.current.has(book.value)) {
+                return;
+            }
+            preselected.current.add(book.value);
+            if (!selectedBooks.includes(book)) {
+                toggleBook(book);
+            }
+        });
+    }, [toSelect, selectedBooks, toggleBook]);
 }
 
 function NoMatches({
@@ -280,7 +282,7 @@ type PropsFromOutside = {
     limit?: number;
     additionalInstructions?: string;
     includeFilter?: (b: SalesforceBook) => boolean;
-    preselectedValues?: string[];
+    usedBooks?: UsedBook[];
 };
 
 function useBookSearch(books: SalesforceBook[]) {
@@ -333,7 +335,7 @@ function BookSelector({
     limit,
     additionalInstructions,
     includeFilter = defaultIncludeFilter,
-    preselectedValues
+    usedBooks
 }: {
     data: {books: Books};
 } & PropsFromOutside) {
@@ -364,7 +366,7 @@ function BookSelector({
         selectedBooks.length > 0 ? '' : 'Please select at least one book';
     const limitReached = limit !== undefined && selectedBooks.length >= limit;
 
-    usePreselection(books, selectedBooks, toggleBook, preselectedValues);
+    usePreselection(books, selectedBooks, toggleBook, usedBooks);
 
     return (
         <div className="book-selector">
@@ -414,14 +416,13 @@ export function useSelectedBooks() {
         []
     );
     const toggleBook = React.useCallback(
-        (value: SalesforceBook) => {
-            if (selectedBooks.includes(value)) {
-                setSelectedBooks(selectedBooks.filter((b) => b !== value));
-            } else {
-                setSelectedBooks([...selectedBooks, value]);
-            }
-        },
-        [selectedBooks]
+        (value: SalesforceBook) =>
+            setSelectedBooks((prev) =>
+                prev.includes(value)
+                    ? prev.filter((b) => b !== value)
+                    : [...prev, value]
+            ),
+        []
     );
 
     return [selectedBooks, toggleBook] as const;

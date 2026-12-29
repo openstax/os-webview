@@ -145,6 +145,13 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   while a search is running. Until the name is resolved the input is invalid, so a form cannot be submitted
   without the school type and location. Typing a listed name in full selects that school only when one
   school has the name; when several do, the visitor has to pick one or say theirs is not listed.
+- `/adoption` and `/renewal-form` share `src/app/components/adoption-questions/`: which books, for which
+  school year, and students per book. Each report is about one year: the current one, or the coming one from
+  April to June. `?year=2027` in a link overrides that (last, this and next year only); renewal emails use it.
+  The year before is asked for separately, with its own counts, and only when sfapi doesn't have it, because
+  a new count replaces the one in Salesforce. Don't send one count for several years.
+  `helpers/adoption-json.ts` writes `adoption_json`, one entry per book per year. `/interest` shares the
+  book selector and `StudentCount`, but reports one total in `number_of_students`.
 - Logged-in visitors on the adoption and renewal forms see `src/app/components/school-on-file/` instead of a
   school field. It links to the Accounts profile, the one place a person changes their school, because
   Salesforce files an adoption under the school on the person's Contact and ignores the `school` a form
