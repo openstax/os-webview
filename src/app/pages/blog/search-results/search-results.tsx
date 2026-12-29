@@ -33,18 +33,40 @@ function statusMessage(isLoading: boolean, count: number) {
     return `${count} blog ${count === 1 ? 'post' : 'posts'} found`;
 }
 
-function ResultsForPage() {
-    const {currentPage, resultsPerPage, setCurrentPage} = usePaginatorContext();
-    const {articles, isLoading, total} = useAllArticles(currentPage, resultsPerPage);
-    const {q} = useBlogSearchParams();
+// Page clicks are local paginator state and never touch the URL, so a location
+// change always means a new search, not just a page turn. The paginator only
+// resets after the render that sees the new search, so report page 1 until then
+// or that render would fetch the old page of the new search.
+function usePageOfSearch() {
+    const {currentPage, setCurrentPage} = usePaginatorContext();
     const location = useLocation();
+    const [pagedLocation, setPagedLocation] = React.useState(location);
+
+    React.useEffect(() => {
+        setCurrentPage(1);
+        setPagedLocation(location);
+    }, [location, setCurrentPage]);
+
+    return pagedLocation === location ? currentPage : 1;
+}
+
+function ResultsForPage() {
+    const {resultsPerPage, setCurrentPage} = usePaginatorContext();
+    const page = usePageOfSearch();
+    const {articles, isLoading, total} = useAllArticles(page, resultsPerPage);
+    const {q} = useBlogSearchParams();
     const regionRef = React.useRef<HTMLDivElement>(null);
     const focusedForQuery = React.useRef<string | undefined>(undefined);
 
-    // Reset to page 1 whenever the query or facets change. Page clicks are
-    // local paginator state and never touch the URL, so a location change
-    // always means a new search, not just a page turn.
-    React.useEffect(() => setCurrentPage(1), [location, setCurrentPage]);
+    // The pager stays usable while results load, so a page can turn out to be
+    // past the end once the new total arrives.
+    React.useEffect(() => {
+        const lastPage = Math.ceil(total / resultsPerPage);
+
+        if (!isLoading && total > 0 && page > lastPage) {
+            setCurrentPage(lastPage);
+        }
+    }, [isLoading, total, page, resultsPerPage, setCurrentPage]);
 
     // Move focus to the first result only when the search query changes (an
     // explicit search), never when a facet is toggled. Yanking focus on a
@@ -58,7 +80,7 @@ function ResultsForPage() {
         regionRef.current?.querySelector<HTMLAnchorElement>('a')?.focus();
     }, [isLoading, articles, q]);
 
-    const showNoResults = !isLoading && articles.length === 0;
+    const showNoResults = !isLoading && total === 0;
 
     return (
         <div className="search-results" ref={regionRef} aria-busy={isLoading}>

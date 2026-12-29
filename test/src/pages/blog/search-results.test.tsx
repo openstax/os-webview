@@ -1,7 +1,8 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 import {describe, it} from '@jest/globals';
-import {render, screen, waitFor} from '@testing-library/preact';
+import {fireEvent, render, screen, waitFor} from '@testing-library/preact';
+import {useNavigate} from 'react-router-dom';
 import PinnedArticle from '~/pages/blog/pinned-article/pinned-article';
 import {LatestBlurbs} from '~/pages/blog/more-stories/more-stories';
 import MemoryRouter from '~/../../test/helpers/future-memory-router';
@@ -116,5 +117,65 @@ describe('search-results', () => {
         await screen.findAllByText('Read more');
         expect(document.activeElement?.tagName).not.toBe('A');
         jest.clearAllMocks();
+    });
+
+    describe('paging', () => {
+        let matches: Record<string, number>;
+        let requests: string[];
+
+        function NewSearch() {
+            const navigate = useNavigate();
+
+            return <button onClick={() => navigate('/blog/?q=narrow')}>new search</button>;
+        }
+
+        // Answers like search/v2/: a page past the end is empty but keeps the total
+        function serverPage(slug: string) {
+            const params = new URL(slug, 'https://example.com/').searchParams;
+            const q = params.get('q') as string;
+            const end = Number(params.get('page')) * 10;
+
+            requests.push(`${q} page ${params.get('page')}`);
+            return searchV2Envelope(
+                twelveArticles().slice(0, matches[q]).slice(end - 10, end), matches[q]
+            );
+        }
+
+        beforeEach(() => {
+            matches = {education: 12, narrow: 12};
+            requests = [];
+            jest.spyOn(PDU, 'fetchFromCMS').mockImplementation(
+                (slug: string) => Promise.resolve(serverPage(slug))
+            );
+            render(
+                <MemoryRouter initialEntries={['/blog/?q=education']}>
+                    <NewSearch />
+                    <SearchResults />
+                </MemoryRouter>
+            );
+        });
+        afterEach(() => jest.restoreAllMocks());
+
+        it('requests only page 1 of a new search', async () => {
+            fireEvent.click(await screen.findByRole('button', {name: 'Next'}));
+            await screen.findByText('11-12 of 12', {exact: false});
+            fireEvent.click(screen.getByRole('button', {name: 'new search'}));
+            await screen.findByText('1-10 of 12', {exact: false});
+            expect(requests).toEqual(['education page 1', 'education page 2', 'narrow page 1']);
+
+            fireEvent.click(screen.getByRole('button', {name: 'Next'}));
+            await screen.findByText('11-12 of 12', {exact: false});
+            expect(requests).toContain('narrow page 2');
+        });
+        it('goes to the last page when results shrink under the pager', async () => {
+            await screen.findByRole('button', {name: 'Next'});
+            matches.education = 1;
+            fireEvent.click(screen.getByRole('button', {name: 'Next'}));
+
+            await screen.findByText('1-1 of 1', {exact: false});
+            expect(screen.getAllByText('Read more')).toHaveLength(1);
+            expect(screen.queryByText('No matching blog posts found')).not.toBeInTheDocument();
+            expect(requests).toEqual(['education page 1', 'education page 2', 'education page 1']);
+        });
     });
 });
