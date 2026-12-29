@@ -157,7 +157,7 @@ function TheForm() {
     const {firstName, lastName, email, school, requestedSchool, uuid} = userStatus;
     const adoptions = useAdoptions(uuid);
     const {counts, updateCount} = useFormData();
-    const {allBooks, select} = useBookTagsContext();
+    const {allBooks, preselect} = useBookTagsContext();
     const [initialized, setInitialized] = React.useState(false);
     const {search} = useLocation();
     const selectedYear = new window.URLSearchParams(search).get('year') ?? undefined;
@@ -170,13 +170,13 @@ function TheForm() {
             for (const {name, students, languages} of adoptions.Books) {
                 // Salesforce keeps one count per book, so editions of the same book share it
                 for (const item of editionsUsed(allBooks, name, languages)) {
-                    select(item);
+                    preselect(item);
                     updateCount(item.value, students);
                 }
             }
             setInitialized(true);
         }
-    }, [adoptions, select, updateCount, allBooks, initialized]);
+    }, [adoptions, preselect, updateCount, allBooks, initialized]);
 
     return (
         <form action={settings.renewalEndpoint} method="post">

@@ -150,6 +150,18 @@ describe('renewal-form', () => {
                 ['Precalc', 'English', 30], ['Precalc', 'Spanish', 30]
             ]));
         });
+        it('keeps every book used last year, even past the selection limit', async () => {
+            const others = ['Biology', 'AP Bio', 'Algebra and Trigonometry', 'Calculus'];
+
+            expect(await submittedBooks([
+                {name: 'Precalc', students: 30, languages: ['English', 'Spanish']},
+                ...others.map((name) => ({name, students: 12, languages: ['English']}))
+            ])).toEqual([
+                ['Precalc', 'English', 30],
+                ['Precalc', 'Spanish', 30],
+                ...others.map((name) => [name, 'English', 12])
+            ]);
+        });
         it('selects the English edition when the one used is not listed', async () => {
             expect(await submittedBooks([
                 {name: 'Biology', students: 12, languages: ['Polish']}
