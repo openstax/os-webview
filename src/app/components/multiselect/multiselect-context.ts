@@ -15,6 +15,8 @@ function useContextValue<T extends {value: string; text: string}>({
             switch (action) {
                 case 'add':
                     return canAdd ? [...itemsOtherThanItem, item] : state;
+                case 'preselect':
+                    return [...itemsOtherThanItem, item];
                 // this is the 'remove' case, but also the only other possibility
                 default:
                     return itemsOtherThanItem;
@@ -23,11 +25,14 @@ function useContextValue<T extends {value: string; text: string}>({
         []
     );
     const select = useCallback((item: T) => dispatch(['add', item]), []);
+    // For choices already on record: maxSelections only limits what the user adds
+    const preselect = useCallback((item: T) => dispatch(['preselect', item]), []);
     const deselect = useCallback((item: T) => dispatch(['remove', item]), []);
     const isSelected = useCallback((item: T) => data.includes(item), [data]);
 
     return {
         select,
+        preselect,
         deselect,
         isSelected,
         selectedItems: data

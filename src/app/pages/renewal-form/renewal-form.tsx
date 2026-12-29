@@ -2,7 +2,7 @@ import React from 'react';
 import {useLocation} from 'react-router-dom';
 import linkHelper from '~/helpers/link';
 import useUserContext from '~/contexts/user';
-import useAdoptions, {Adoption} from '~/models/renewals';
+import useAdoptions from '~/models/renewals';
 import YearSelector from '~/components/year-selector/year-selector';
 import RenewalFields from '~/components/renewal-fields/renewal-fields';
 import SchoolOnFile from '~/components/school-on-file/school-on-file';
@@ -15,7 +15,7 @@ import BookTagsMultiselect, {
 } from '~/components/multiselect/book-tags/book-tags';
 
 import './renewal-form.scss';
-import {SalesforceBook} from '~/helpers/books';
+import {editionsUsed} from '~/helpers/books';
 
 const MAX_SELECTIONS = 5;
 
@@ -23,15 +23,7 @@ type CountsType = Record<string, number>;
 
 // Bundle it up like a Context, but just pass it so I don't have to actually
 // make a Context.
-function useFormData(adoptions?: Adoption) {
-    // This will not be called unless adoptions is set and has books
-    // See selectAndSetDefaultCount below
-    const defaultCount = React.useCallback(
-        (bookValue: string) =>
-            adoptions!.Books.find((b) => b.name === bookValue)
-                ?.students as number,
-        [adoptions]
-    );
+function useFormData() {
     const [counts, setCounts] = React.useState<CountsType>({});
     const updateCount = React.useCallback(
         (bv: string, num: number) => {
@@ -41,7 +33,7 @@ function useFormData(adoptions?: Adoption) {
         [counts]
     );
 
-    return {counts, updateCount, defaultCount};
+    return {counts, updateCount};
 }
 
 function HiddenFields({
@@ -164,15 +156,8 @@ function TheForm() {
     const {userStatus} = useUserContext();
     const {firstName, lastName, email, school, requestedSchool, uuid} = userStatus;
     const adoptions = useAdoptions(uuid);
-    const {counts, updateCount, defaultCount} = useFormData(adoptions);
-    const {allBooks, select} = useBookTagsContext();
-    const selectAndSetDefaultCount = React.useCallback(
-        (item: SalesforceBook) => {
-            select(item);
-            updateCount(item.value, defaultCount(item.value));
-        },
-        [select, updateCount, defaultCount]
-    );
+    const {counts, updateCount} = useFormData();
+    const {allBooks, preselect} = useBookTagsContext();
     const [initialized, setInitialized] = React.useState(false);
     const {search} = useLocation();
     const selectedYear = new window.URLSearchParams(search).get('year') ?? undefined;
@@ -181,18 +166,17 @@ function TheForm() {
 
     // Initialize selections from adoptions
     React.useEffect(() => {
-        if (!initialized && adoptions) {
-            for (const b of adoptions.Books) {
-                const item = allBooks.find((i) => i.value === b.name);
-
-                if (!item) {
-                    return;
+        if (!initialized && adoptions && allBooks.length > 0) {
+            for (const {name, students, languages} of adoptions.Books) {
+                // Salesforce keeps one count per book, so editions of the same book share it
+                for (const item of editionsUsed(allBooks, name, languages)) {
+                    preselect(item);
+                    updateCount(item.value, students);
                 }
-                selectAndSetDefaultCount(item);
             }
             setInitialized(true);
         }
-    }, [adoptions, selectAndSetDefaultCount, allBooks, initialized]);
+    }, [adoptions, preselect, updateCount, allBooks, initialized]);
 
     return (
         <form action={settings.renewalEndpoint} method="post">
