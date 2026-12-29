@@ -68,7 +68,9 @@ describe('models/renewals', () => {
             [{base_year: 2026, prior_base_year: 2024, reason: 'confirmed_prior_not_current'}, '2024'],
             [{base_year: 2026, prior_base_year: 2025, reason: 'already_confirmed_current'}, '2025,2026'],
             [{base_year: 2026, prior_base_year: null, reason: 'already_confirmed_current'}, '2026'],
-            [{code: 404, detail: 'No contact found.'}, '']
+            [{code: 404, detail: 'No contact found.'}, ''],
+            [{code: 401, detail: 'Not logged in.'}, 'undefined'],
+            [null, 'undefined']
         ])('reads %j', async (status, years) => {
             mockSfapi.mockResolvedValue(status);
             render(<Years />);

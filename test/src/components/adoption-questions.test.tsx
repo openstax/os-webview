@@ -148,6 +148,19 @@ describe('adoption-questions', () => {
         await screen.findByRole('spinbutton');
         expect(screen.queryByRole('checkbox', usedBefore)).toBeNull();
     });
+    it('does not ask about the year before when the lookup failed', async () => {
+        loggedIn({Books: [{name: 'Biology', students: 50}]});
+        renderQuestions();
+        await screen.findByRole('spinbutton');
+        expect(screen.queryByRole('checkbox', usedBefore)).toBeNull();
+    });
+    it('names the book each count belongs to', async () => {
+        loggedIn({Books: [{name: 'Biology', students: 50}, {name: 'Precalc', students: 30}]});
+        renderQuestions();
+        const biology = await screen.findByRole('group', {name: 'Biology 2e'});
+
+        expect(within(biology).getByRole<HTMLInputElement>('spinbutton').value).toBe('50');
+    });
     it('asks when only an older year is on file', async () => {
         loggedIn({Books: [{name: 'Biology', students: 50}], yearsOnFile: [thisYear - 2]});
         renderQuestions();

@@ -11,18 +11,28 @@ export type Adoption = {
     yearsOnFile?: number[];
 }
 
+const NO_CONTACT = 404;
+
 type RenewalStatus = {
+    code?: number;
     base_year?: number;
     prior_base_year?: number | null;
     reason?: string;
     books?: {name: string; languages?: string[]}[];
 };
 
-// The current year and the latest one before it; sfapi doesn't list any earlier ones
+// The current year and the latest one before it; sfapi doesn't list any earlier ones.
+// Undefined when the lookup failed, which is different from having no years on file.
 function yearsOnFile(status: RenewalStatus | null) {
+    if (status?.code === NO_CONTACT) {
+        return [];
+    }
+    if (!status?.reason) {
+        return undefined;
+    }
     return [
-        status?.prior_base_year,
-        status?.reason === 'already_confirmed_current' ? status.base_year : null
+        status.prior_base_year,
+        status.reason === 'already_confirmed_current' ? status.base_year : null
     ].filter((year): year is number => typeof year === 'number');
 }
 

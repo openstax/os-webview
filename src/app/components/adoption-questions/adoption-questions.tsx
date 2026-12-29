@@ -9,12 +9,12 @@ import type {SalesforceBook} from '~/helpers/books';
 
 const isAvailable = (book: SalesforceBook) => !book.comingSoon;
 
-// Asked when that year isn't on file. Reports about a past year don't look further back.
+// Asked only when we know that year isn't on file, because a new count replaces the one there.
+// Reports about a past year don't look further back.
 function shouldAskYearBefore({baseYear, tense}: ReportYear, uuid?: string, adoptions?: Adoption) {
-    if (tense === 'past' || (uuid && !adoptions)) {
-        return false;
-    }
-    return !adoptions?.yearsOnFile?.includes(baseYear - 1);
+    const onFile = uuid ? adoptions?.yearsOnFile : [];
+
+    return tense !== 'past' && onFile?.includes(baseYear - 1) === false;
 }
 
 // React Intl needs every message id spelled out

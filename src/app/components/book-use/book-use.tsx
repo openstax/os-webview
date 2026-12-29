@@ -152,13 +152,15 @@ function BookCard({book, tense, count, lastCount, setCount, setHowUsing}: {
     setCount: (book: string, count: string) => void;
     setHowUsing?: (book: string, howUsing: string) => void;
 }) {
+    const titleId = React.useId();
+
     return (
-        <div className="book-card">
+        <div className="book-card" role="group" aria-labelledby={titleId}>
             <div className="book-card-header">
                 {book.coverUrl && (
                     <img src={book.coverUrl} alt="" className="book-cover" />
                 )}
-                <span className="book-title">{book.text}</span>
+                <span className="book-title" id={titleId}>{book.text}</span>
             </div>
             <div className="book-card-fields">
                 <CurrentCount
