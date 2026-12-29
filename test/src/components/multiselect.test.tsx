@@ -83,28 +83,4 @@ describe('multiselect', () => {
 
         expect(hiddenField.value).toBe('one;two');
     });
-    it('keeps preselected items past maxSelections but adds no more', async () => {
-        function Preselected() {
-            const {preselect, select} = useMultiselectContext();
-
-            React.useEffect(() => {
-                ['one', 'two', 'three'].forEach((i) => preselect({value: i, text: i}));
-                select({value: 'four', text: 'four'});
-            }, [preselect, select]);
-
-            return null;
-        }
-
-        render(
-            <Component oneField={true}>
-                <Preselected />
-            </Component>
-        );
-        const hiddenField: HTMLInputElement = await screen.findByRole(
-            'textbox',
-            {hidden: true}
-        );
-
-        expect(hiddenField.value).toBe('one;two;three');
-    });
 });

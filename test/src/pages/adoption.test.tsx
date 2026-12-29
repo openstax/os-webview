@@ -11,8 +11,6 @@ import * as UM from '~/models/usermodel';
 import * as PostHog from '~/helpers/posthog';
 import * as CI from '~/components/contact-info/contact-info';
 import * as Renewals from '~/models/renewals';
-import HowUsing from '~/pages/adoption/how-using/how-using';
-import {SalesforceBook} from '~/helpers/books';
 import userModel from '~/../../test/src/data/userModel';
 
 jest.mock('~/helpers/use-document-head', () => ({
@@ -148,9 +146,6 @@ describe('adoption-form logged-in flow', () => {
         // Form is immediately visible (no role selection needed)
         screen.getByRole('form');
 
-        // Year checkboxes are visible
-        screen.getByText(/Which school year/);
-
         // Hidden contact fields are populated from user model
         const hiddenFirst = document.querySelector(
             'input[name="first_name"]'
@@ -240,64 +235,6 @@ describe('adoption-form subject interest', () => {
     });
 });
 
-describe('adoption-form year selection', () => {
-    const user = userEvent.setup();
-    const Component = () => (
-        <LanguageContextProvider>
-            <SharedDataContextProvider>
-                <UserContextProvider>
-                    <MemoryRouter
-                        initialEntries={[
-                            '/details/books/college-algebra',
-                            '/adoption'
-                        ]}
-                    >
-                        <MainClassContextProvider>
-                            <AdoptionForm />
-                        </MainClassContextProvider>
-                    </MemoryRouter>
-                </UserContextProvider>
-            </SharedDataContextProvider>
-        </LanguageContextProvider>
-    );
-
-    beforeAll(() => {
-        jest.spyOn(UM, 'useUserModel').mockReturnValue(
-            userModel as unknown as UM.UserModelType
-        );
-    });
-
-    afterAll(() => {
-        jest.restoreAllMocks();
-    });
-
-    it('allows selecting multiple years', async () => {
-        render(<Component />);
-
-        await screen.findByText(/Which school year/);
-
-        const yearCheckboxes = screen.getAllByRole('checkbox').filter((cb) => {
-            const label = cb.closest('label');
-
-            return label?.textContent?.match(/\d{4}–\d{4}/);
-        });
-
-        // Check all three year checkboxes
-        for (const checkbox of yearCheckboxes) {
-            if (!(checkbox as HTMLInputElement).checked) {
-                await user.click(checkbox);
-            }
-        }
-
-        // Verify all are checked
-        const allChecked = yearCheckboxes.every(
-            (cb) => (cb as HTMLInputElement).checked
-        );
-
-        expect(allChecked).toBe(true);
-    });
-});
-
 describe('adoption-form with renewals data', () => {
     const Component = () => (
         <LanguageContextProvider>
@@ -373,27 +310,19 @@ describe('adoption-form with renewals Books data', () => {
         jest.restoreAllMocks();
     });
 
-    it('processes adoptions data with Books array for preselection and counts', async () => {
-        // This test covers lines 182 and 192 in adoption.tsx
-        // Line 182: adoptions?.Books.map((b) => b.name)
-        // Line 192: for (const b of adoptions.Books)
-
-        // Mock useAdoptions to return data with a Books array
+    it('sends the counts from the last report', async () => {
         jest.spyOn(Renewals, 'default').mockReturnValue({
             Books: [
-                {name: 'Biology 2e', students: 50},
-                {name: 'Chemistry 2e', students: 30}
+                {name: 'Biology', students: 50},
+                {name: 'Precalc', students: 30}
             ]
         });
 
         render(<Component />);
+        await screen.findAllByRole('spinbutton');
+        const json = document.querySelector<HTMLInputElement>('[name="adoption_json"]')!.value;
 
-        await screen.findByText(/Let us know you're using/);
-
-        // Verify form renders successfully - this exercises the map and for-loop
-        screen.getByRole('form');
-
-        // Clean up the mock
+        expect(JSON.parse(json).Books.map(({students}: {students: number}) => students)).toEqual([50, 30]);
         jest.restoreAllMocks();
     });
 });
@@ -490,83 +419,6 @@ describe('adoption-form with different roles', () => {
     /* eslint-enable camelcase */
 });
 
-describe('how-using', () => {
-    it('strips [Spanish] from book title', () => {
-        const selectedBooks: SalesforceBook[] = [
-            {
-                text: 'Fisica universitaria volumen 1',
-                title: 'Fisica universitaria volumen 1',
-                value: 'University Physics [Spanish]',
-                comingSoon: false,
-                subjects: [],
-                coverUrl: 'meh'
-            }
-        ];
-
-        render(
-            <LanguageContextProvider>
-                <HowUsing selectedBooks={selectedBooks} years={['2025']} />
-            </LanguageContextProvider>
-        );
-        const jsonField = document.querySelector(
-            '[name="adoption_json"]'
-        ) as HTMLInputElement;
-        const value = JSON.parse(jsonField.value).Books[0];
-
-        expect(value.name).toBe('University Physics');
-    });
-});
-
-describe('adoption-form edge cases for 100% coverage', () => {
-    it('toggles year off when already selected (line 158 filter path)', async () => {
-        const user = userEvent.setup();
-
-        jest.spyOn(UM, 'useUserModel').mockReturnValue(
-            userModel as unknown as UM.UserModelType
-        );
-
-        render(
-            <LanguageContextProvider>
-                <SharedDataContextProvider>
-                    <UserContextProvider>
-                        <MemoryRouter initialEntries={['/adoption']}>
-                            <MainClassContextProvider>
-                                <AdoptionForm />
-                            </MainClassContextProvider>
-                        </MemoryRouter>
-                    </UserContextProvider>
-                </SharedDataContextProvider>
-            </LanguageContextProvider>
-        );
-
-        await screen.findByRole('form');
-
-        // Get year checkboxes
-        const yearCheckboxes = document.querySelectorAll(
-            '.year-checkboxes input[type="checkbox"]'
-        );
-
-        // One should be checked by default
-        const checkedCount = Array.from(yearCheckboxes).filter(
-            (cb) => (cb as HTMLInputElement).checked
-        ).length;
-
-        expect(checkedCount).toBe(1);
-
-        // Find the checked one and uncheck it
-        const checkedBox = Array.from(yearCheckboxes).find(
-            (cb) => (cb as HTMLInputElement).checked
-        ) as HTMLInputElement;
-
-        await user.click(checkedBox);
-
-        // Now it should be unchecked (testing the filter path at line 158)
-        expect(checkedBox.checked).toBe(false);
-        screen.getByText('Please select at least one school year.');
-        await user.click(checkedBox);
-        expect(screen.queryByText('Please select at least one school year.')).toBeNull();
-    });
-});
 describe('adoption-form pending school change', () => {
     afterAll(() => {
         jest.restoreAllMocks();

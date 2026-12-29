@@ -43,8 +43,6 @@ function Component() {
 const user = userEvent.setup();
 
 describe('interest form', () => {
-    const saveError = console.error;
-
     it('renders', async () => {
         render(<Component />);
         const roleSelector = await screen.findByRole('combobox');
@@ -62,24 +60,26 @@ describe('interest form', () => {
             options.find((o) => o.textContent === 'Other') as Element
         );
         await user.click(screen.getByRole('button', {name: 'Next'}));
+        await user.type(screen.getByRole('spinbutton'), '12');
+        // Not submitted without a book
+        const submit = jest.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => undefined);
+
         await user.click(screen.getByRole('button', {name: 'Submit'}));
+        expect(submit).not.toHaveBeenCalled();
         // Search to expand the subject section containing Biology
         await user.type(screen.getByRole('searchbox'), 'Biology');
         await user.click(
             (await screen.findAllByRole('checkbox', {name: 'Biology 2e'}))[0]
         );
-        await user.type(screen.getByRole('spinbutton'), '12');
 
         // The value in here should update, but it doesn't work in Jest.
         // const bundledInput = () => document.querySelector('[name="how_did_you_hear"]') as HTMLInputElement;
 
         await user.click(screen.getByRole('checkbox', {name: 'Web search'}));
         await user.click(screen.getByRole('checkbox', {name: 'Email'}));
-        console.error = jest.fn();
-
         await user.click(screen.getByRole('button', {name: 'Submit'}));
-        expect(console.error).toHaveBeenCalled();
-        console.error = saveError;
+        expect(submit).toHaveBeenCalled();
+        submit.mockRestore();
 
         // The hidden iframe loading is what tells the form the submission went through
         const captureEvent = jest.spyOn(PostHog, 'captureEvent').mockImplementation(() => undefined);

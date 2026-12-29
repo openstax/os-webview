@@ -1,32 +1,13 @@
 import React from 'react';
 import TrackingParameters from '~/components/tracking-parameters/tracking-parameters';
 
-export type ReportedBook = {
-    name: string;
-    students: number | null;
-};
-
-function adoptionJson(books: ReportedBook[], years: string[]) {
-    return JSON.stringify({
-        Books: years.flatMap((year) =>
-            books.map(({name, students}) => {
-                const match = name.match(/(.*?) *\[(.*)\]/);
-                const [title, language] = match ? match.slice(1) : [name, 'English'];
-
-                return {name: title, students, language, baseYear: year};
-            })
-        )
-    });
-}
-
-// The hidden inputs the renewal form handler expects, whichever form posts to it
-export default function RenewalFields({email, uuid, source, trackingUrl, books, years}: {
+// Hidden inputs for the renewal form handler. The form adds its own `adoption_json`.
+export default function RenewalFields({email, uuid, source, trackingUrl, books}: {
     email?: string;
     uuid?: string;
     source: string;
     trackingUrl?: string;
-    books: ReportedBook[];
-    years: string[];
+    books: string[];
 }) {
     return (
         <React.Fragment>
@@ -40,13 +21,8 @@ export default function RenewalFields({email, uuid, source, trackingUrl, books, 
             <input type="hidden" name="accounts_uuid" value={uuid} />
             <input
                 type="hidden"
-                name="adoption_json"
-                value={adoptionJson(books, years)}
-            />
-            <input
-                type="hidden"
                 name="subject_interest"
-                value={books.map((b) => b.name).join(';')}
+                value={books.join(';')}
             />
         </React.Fragment>
     );

@@ -1,5 +1,4 @@
 import React, {useState, useRef, useCallback} from 'react';
-import {useLocation} from 'react-router-dom';
 import useDocumentHead, {useCanonicalLink} from '~/helpers/use-document-head';
 import FormHeader from '~/components/form-header/form-header';
 import {captureEvent} from '~/helpers/posthog';
@@ -8,64 +7,38 @@ import StudentForm from '~/components/student-form/student-form';
 import MultiPageForm from '~/components/multi-page-form/multi-page-form';
 import ContactInfo from '~/components/contact-info/contact-info';
 import {useAfterSubmit} from '~/components/book-selector/after-form-submit';
-import BookSelector, {
-    useSelectedBooks
-} from '~/components/book-selector/book-selector';
+import {useSelectedBooks} from '~/components/book-selector/book-selector';
+import AdoptionQuestions from '~/components/adoption-questions/adoption-questions';
 import {SalesforceBook} from '~/helpers/books';
-import HowUsing from './how-using/how-using';
 import useSalesforceContext from '~/contexts/salesforce';
 import useFormTarget from '~/components/form-target/form-target';
 import TrackingParameters from '~/components/tracking-parameters/tracking-parameters';
 import useUserContext from '~/contexts/user';
 import type {UserModelType} from '~/models/usermodel';
-import YearCheckboxes, {useSelectedYears} from '~/components/year-checkboxes/year-checkboxes';
 import SchoolOnFile from '~/components/school-on-file/school-on-file';
-import useAdoptions from '~/models/renewals';
-import {useIntl} from 'react-intl';
 import {assertDefined} from '~/helpers/data';
 import './adoption.scss';
 
-function BookSelectorPage({
-    selectedBooksRef,
-    years,
-    preselectedValues,
-    initialCounts
+function BookPage({
+    selectedBooksRef
 }: {
     selectedBooksRef: React.MutableRefObject<SalesforceBook[]>;
-    years: string[];
-    preselectedValues?: string[];
-    initialCounts?: Record<string, number>;
 }) {
     const [selectedBooks, toggleBook] = useSelectedBooks();
-    const bookList = React.useMemo(
-        () => selectedBooks.map((b) => b.value).join('; '),
-        [selectedBooks]
-    );
-    const {formatMessage} = useIntl();
-    const instructions = formatMessage({id: 'adoption.instructions'});
-    const includeFilter = React.useCallback(
-        (b: SalesforceBook) => !b.comingSoon,
-        []
-    );
 
     selectedBooksRef.current = selectedBooks;
     return (
         <React.Fragment>
-            <BookSelector
-                prompt={formatMessage({id: 'adoption.book-prompt'})}
+            <AdoptionQuestions
                 selectedBooks={selectedBooks}
                 toggleBook={toggleBook}
-                limit={5}
-                additionalInstructions={instructions}
-                includeFilter={includeFilter}
-                preselectedValues={preselectedValues}
+                askHowUsing
             />
-            <input type="hidden" name="subject_interest" value={bookList} />
-            <label>
-                <div className="control-group">
-                    <HowUsing selectedBooks={selectedBooks} years={years} initialCounts={initialCounts} />
-                </div>
-            </label>
+            <input
+                type="hidden"
+                name="subject_interest"
+                value={selectedBooks.map((b) => b.value).join('; ')}
+            />
         </React.Fragment>
     );
 }
@@ -130,40 +103,12 @@ function FacultyForm({
     const afterSubmit = useAfterSubmit(selectedBooksRef);
     const {onSubmit, submitting, FormTarget} = useFormTarget(afterSubmit);
     const {adoptionUrl} = useSalesforceContext();
-    const {uuid, isLoggedIn} = useUserContext();
-    const adoptions = useAdoptions(uuid);
-    const preselectedValues = React.useMemo(
-        () => adoptions?.Books.map((b) => b.name),
-        [adoptions]
+    const {isLoggedIn} = useUserContext();
+    const booksPage = isLoggedIn ? 1 : 2;
+    const validatePage = useCallback(
+        (page: number) => page !== booksPage || selectedBooksRef.current.length > 0,
+        [booksPage]
     );
-    const initialCounts = React.useMemo(
-        () => {
-            if (!adoptions) {
-                return undefined;
-            }
-            const counts: Record<string, number> = {};
-
-            for (const b of adoptions.Books) {
-                counts[b.name] = b.students;
-            }
-            return counts;
-        },
-        [adoptions]
-    );
-
-    const {search} = useLocation();
-    const [selectedYears, toggleYear] = useSelectedYears(
-        new window.URLSearchParams(search).get('year')
-    );
-
-    const validatePage = useCallback((page: number) => {
-        const booksPage = isLoggedIn ? 1 : 2;
-
-        if (page === booksPage && selectedBooksRef.current.length < 1) {
-            return false;
-        }
-        return selectedYears.length > 0;
-    }, [isLoggedIn, selectedYears]);
 
     const doSubmit = useCallback(
         (form: HTMLFormElement) => {
@@ -192,37 +137,19 @@ function FacultyForm({
         </React.Fragment>
     );
 
-    const yearCheckboxes = (
-        <div className="year-selector-container">
-            <YearCheckboxes
-                selectedYears={selectedYears}
-                toggleYear={toggleYear}
-            />
-        </div>
-    );
-
-    const bookPage = (
-        <BookSelectorPage
-            selectedBooksRef={selectedBooksRef}
-            years={selectedYears}
-            preselectedValues={preselectedValues}
-            initialCounts={initialCounts}
-        />
-    );
+    const bookPage = <BookPage selectedBooksRef={selectedBooksRef} />;
 
     const pages = isLoggedIn
         ? [
             <React.Fragment key="books">
                 {hiddenFields}
                 <LoggedInContactInfo />
-                {yearCheckboxes}
                 {bookPage}
             </React.Fragment>
         ]
         : [
             <React.Fragment key="contact">
                 {hiddenFields}
-                {yearCheckboxes}
                 <ContactInfo />
             </React.Fragment>,
             <React.Fragment key="books">

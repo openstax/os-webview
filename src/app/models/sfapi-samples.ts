@@ -1,6 +1,7 @@
 // Made-up sfapi responses for `script/dev`, because sfapi's CORS rules refuse localhost.
 // Shaped like sfapi's api/schemas.py; models/sfapi.ts loads this only in development builds.
 /* eslint-disable camelcase */
+import {currentBaseYear} from '~/helpers/school-year';
 import type {Personalization} from './personalization';
 
 const schools = [
@@ -32,13 +33,6 @@ const schools = [
         total_school_enrollment: 900
     }
 ];
-
-// School years start in July
-function currentBaseYear() {
-    const today = new Date();
-
-    return today.getMonth() >= 6 ? today.getFullYear() : today.getFullYear() - 1;
-}
 
 // An instructor who is due to renew, so the renewal popup shows
 function personalization(): Personalization {

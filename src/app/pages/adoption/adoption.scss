@@ -8,10 +8,6 @@
 
     }
 
-    .year-selector-container {
-        margin-bottom: 2rem;
-    }
-
     .hint {
         @include set-font(helper-label);
         color: text-color(helper);
