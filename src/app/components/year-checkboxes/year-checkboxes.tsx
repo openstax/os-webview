@@ -53,6 +53,9 @@ export default function YearCheckboxes({
                     </label>
                 ))}
             </div>
+            <div className="year-error" role="alert">
+                {selectedYears.length === 0 ? 'Please select at least one school year.' : null}
+            </div>
         </div>
     );
 }

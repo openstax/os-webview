@@ -562,6 +562,9 @@ describe('adoption-form edge cases for 100% coverage', () => {
 
         // Now it should be unchecked (testing the filter path at line 158)
         expect(checkedBox.checked).toBe(false);
+        screen.getByText('Please select at least one school year.');
+        await user.click(checkedBox);
+        expect(screen.queryByText('Please select at least one school year.')).toBeNull();
     });
 });
 describe('adoption-form pending school change', () => {

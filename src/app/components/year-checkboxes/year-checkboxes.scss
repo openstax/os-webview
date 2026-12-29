@@ -34,6 +34,13 @@
         }
     }
 
+    .year-error:not(:empty) {
+        @include set-font(helper-label);
+
+        color: text-color(error);
+        margin-top: 0.5rem;
+    }
+
     [type="checkbox"] {
         height: 2rem;
         margin-right: 0.5rem;
