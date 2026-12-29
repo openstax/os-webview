@@ -3,6 +3,7 @@ import React from 'react';
 import {render, screen} from '@testing-library/preact';
 import DetailsTab from '~/pages/details/desktop-view/details-tab/details-tab';
 import {LanguageContextProvider} from '~/contexts/language';
+import {mockRoute} from '../../../../helpers/fetch-mocker';
 
 type Props = Parameters<typeof DetailsTab>[0];
 
@@ -24,6 +25,9 @@ function Component(props: Props) {
 }
 
 describe('details-tab', () => {
+    beforeEach(() => {
+        mockRoute('/api/whatever/', {});
+    });
     it('renders (English)', () => {
         render(<Component model={model} polish={false} />);
         screen.getByRole('heading', {level: 2, name: 'Summary'});
