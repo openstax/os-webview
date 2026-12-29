@@ -193,6 +193,18 @@ describe('contact form', () => {
         await user.click(await screen.findByRole('option', {name}));
     }
 
+    it('posts to the address in the CMS settings when there is one', () => {
+        const {SETTINGS} = window as unknown as {SETTINGS: {contactEndpoint?: string}};
+
+        SETTINGS.contactEndpoint = 'https://dev.openstax.org/form-test/contact/';
+        try {
+            const {container} = render(<Component />);
+
+            expect(container.querySelector('form')?.getAttribute('action')).toBe(SETTINGS.contactEndpoint);
+        } finally {
+            delete SETTINGS.contactEndpoint;
+        }
+    });
     it('posts to the Zapier hook, except for OpenStax Polska, which goes to the CMS', async () => {
         const {container} = await renderForm();
         const action = () => container.querySelector('form')?.getAttribute('action');

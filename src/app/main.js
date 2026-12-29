@@ -9,6 +9,10 @@ window.SETTINGS = {};
 
 listenForStaleChunks();
 
+if (process.env.NODE_ENV === 'development') {
+    import('~/helpers/block-live-forms').then((m) => m.default());
+}
+
 (async () => {
     const settings = (await cmsFetch('webview-settings')).settings;
 
