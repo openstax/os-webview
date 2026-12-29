@@ -1,6 +1,6 @@
 import React from 'react';
 import {render, screen, waitFor} from '@testing-library/preact';
-import {Routes, Route, useLocation, useNavigate} from 'react-router-dom';
+import {Routes, Route, Navigate, useLocation, useNavigate, useParams} from 'react-router-dom';
 import MovedPage from '~/components/moved-page/moved-page';
 import MemoryRouter from '~/../../test/helpers/future-memory-router';
 
@@ -32,13 +32,40 @@ function ShowLocation() {
     );
 }
 
+// As page-routes does
+function GeneralRedirect() {
+    return <Navigate to={`/${useParams()['*']}`} replace />;
+}
+
+function NotFound() {
+    const navigate = useNavigate();
+
+    return (
+        <MovedPage>
+            <p>Not found</p>
+            <button onClick={() => navigate('/old-page')}>Old page</button>
+        </MovedPage>
+    );
+}
+
+function mockLocationReplace() {
+    const replace = jest.fn();
+
+    Reflect.defineProperty(window, 'location', {
+        configurable: true,
+        value: {...originalLocation, origin: originalLocation.origin, search: '', replace}
+    });
+    return replace;
+}
+
 function renderAt(path: string) {
     render(
         <MemoryRouter initialEntries={['/start', path]} initialIndex={1}>
             <Routes>
                 <Route path="/start" element={<ShowLocation />} />
                 <Route path="/new-page" element={<ShowLocation />} />
-                <Route path="*" element={<MovedPage><p>Not found</p></MovedPage>} />
+                <Route path="/general/*" element={<GeneralRedirect />} />
+                <Route path="*" element={<NotFound />} />
             </Routes>
         </MemoryRouter>
     );
@@ -79,22 +106,43 @@ describe('moved-page', () => {
         await screen.findByText('At /new-page?a=1#there');
     });
 
-    it('leaves the app for other sites', async () => {
-        const replace = jest.fn();
+    it.each([
+        ['https://example.com/form', 'https://example.com/form?utm_source=email#part'],
+        ['//example.com/form', 'https://example.com/form?utm_source=email#part'],
+        ['https://example.com/form?a=1#there', 'https://example.com/form?a=1#there'],
+        ['/documents/file.pdf', 'https://dev.openstax.org/documents/file.pdf?utm_source=email#part'],
+        ['/accounts/profile', 'https://dev.openstax.org/accounts/profile?utm_source=email#part']
+    ])('leaves the app for %s', async (location, destination) => {
+        const replace = mockLocationReplace();
 
-        Reflect.defineProperty(window, 'location', {
-            configurable: true,
-            value: {...originalLocation, origin: originalLocation.origin, search: '', replace}
-        });
-        answerWith({'/old-page': 'https://example.com/form'});
-        renderAt('/old-page');
+        answerWith({'/old-page': location});
+        renderAt('/old-page?utm_source=email#part');
 
-        await waitFor(() => expect(replace).toHaveBeenCalledWith('https://example.com/form'));
+        await waitFor(() => expect(replace).toHaveBeenCalledWith(destination));
         expect(screen.queryByText('Not found')).toBeNull();
     });
 
-    it('gives up on redirects that point at each other', async () => {
-        answerWith({'/a': '/b', '/b': '/a'});
+    it('gives up on redirects that point at each other, but still follows the next old address', async () => {
+        answerWith({'/a': '/b', '/b': '/a', '/old-page': '/new-page'});
+        renderAt('/a');
+
+        await screen.findByText('Not found');
+        expect(fetchMock).toHaveBeenCalledTimes(5);
+
+        screen.getByRole('button', {name: 'Old page'}).click();
+        await screen.findByText('At /new-page');
+    });
+
+    it('shows the message for a redirect to the same page', async () => {
+        answerWith({'/old-page': '/old-page?a=1'});
+        renderAt('/old-page');
+
+        await screen.findByText('Not found');
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives up when one of the app\'s own redirects is part of the loop', async () => {
+        answerWith({'/a': '/general/a'});
         renderAt('/a');
 
         await screen.findByText('Not found');
