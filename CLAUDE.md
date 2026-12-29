@@ -110,6 +110,7 @@ are accepted; any other version, a null, or a failed request is `error`. They re
 - A page renamed in the CMS has a redirect from its old address, but the server follows it only for
   crawlers. `components/moved-page/moved-page.tsx` looks it up (`redirects/?path=`) and follows it in the
   browser. Wrap any new not-found message in it; `pages/404/404` and the blog's missing article already are.
+  With no redirect, the missing article searches the blog for the words in its address and shows those posts.
 - sfapi host (`src/app/models/sfapi.ts`) follows `accountHref`: dev and qa call
   `dev.salesforce.openstax.org`; staging and production call `salesforce.openstax.org`.
 - Book details "used in N classrooms, saving students $S" numbers come from sfapi

@@ -134,9 +134,12 @@ export function ArticlePage() {
     return (
         <WindowContextProvider>
             <ArticleFromSlug slug={`news/${slug}`} onLoad={setArticleData} />
-            <div className="boxed">
-                <MoreStories exceptSlug={slug as string} />
-            </div>
+            {/* The not-found message brings its own posts */}
+            {!articleData?.error && (
+                <div className="boxed">
+                    <MoreStories exceptSlug={slug as string} />
+                </div>
+            )}
             <GatedContentDialog articleData={articleData} />
         </WindowContextProvider>
     );

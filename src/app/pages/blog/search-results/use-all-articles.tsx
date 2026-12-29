@@ -8,7 +8,15 @@ import {
 import useBlogSearchParams from '../use-blog-search-params';
 import uniqBy from 'lodash/uniqBy';
 
-type PopulatedBlurbData = Exclude<Parameters<typeof blurbModel>[0], null>;
+export type SearchResult = Exclude<Parameters<typeof blurbModel>[0], null>;
+
+export function toBlurbs(results: SearchResult[]) {
+    return uniqBy(results, 'id').map((data) => {
+        data.heading = data.title;
+        data.subheading = '';
+        return blurbModel(camelCaseKeys(data) as BlurbData) as PopulatedBlurbModel;
+    });
+}
 
 function buildSlug({q, subjects, collection, sort}: {
     q?: string; subjects: string[]; collection?: string; sort: string;
@@ -42,17 +50,11 @@ export default function useAllArticles() {
         // Keep the previous results on screen while refetching so changing a
         // facet doesn't flash the empty/no-results view (the flicker).
         setIsLoading(true);
-        fetchFromCMS(slug, true).then((results: PopulatedBlurbData[]) => {
+        fetchFromCMS(slug, true).then((results: SearchResult[]) => {
             if (cancelled) {
                 return;
             }
-            const articles = uniqBy(results, 'id').map((data) => {
-                data.heading = data.title;
-                data.subheading = '';
-                return blurbModel(camelCaseKeys(data) as BlurbData) as PopulatedBlurbModel;
-            });
-
-            setAllArticles(articles);
+            setAllArticles(toBlurbs(results));
             setIsLoading(false);
         }).catch(() => {
             // A failed search shouldn't leave the page stuck in its loading
