@@ -2,6 +2,7 @@ import React from 'react';
 import {render, screen, waitFor} from '@testing-library/preact';
 import Error404 from '~/pages/404/404';
 import useLayoutContext, {LayoutContextProvider} from '~/contexts/layout';
+import {PortalContextProvider} from '~/contexts/portal';
 import MemoryRouter from '~/../../test/helpers/future-memory-router';
 
 function LayoutName() {
@@ -18,10 +19,12 @@ function LayoutName() {
 function renderPage() {
     render(
         <MemoryRouter initialEntries={['/missing']}>
-            <LayoutContextProvider>
-                <LayoutName />
-                <Error404 />
-            </LayoutContextProvider>
+            <PortalContextProvider>
+                <LayoutContextProvider>
+                    <LayoutName />
+                    <Error404 />
+                </LayoutContextProvider>
+            </PortalContextProvider>
         </MemoryRouter>
     );
 }

@@ -6,6 +6,7 @@ import MemoryRouter from '~/../../test/helpers/future-memory-router';
 import * as DH from '~/helpers/use-document-head';
 import * as PageDataUtils from '~/helpers/page-data-utils';
 import { LayoutContextProvider } from '~/contexts/layout';
+import {PortalContextProvider} from '~/contexts/portal';
 
 jest.spyOn(DH, 'default').mockReturnValue(undefined);
 
@@ -14,7 +15,9 @@ const fetchFromCMS = jest.spyOn(PageDataUtils, 'fetchFromCMS');
 function renderPage(ui: React.JSX.Element) {
     return render(
         <MemoryRouter initialEntries={['/testpage']}>
-            <LayoutContextProvider>{ui}</LayoutContextProvider>
+            <PortalContextProvider>
+                <LayoutContextProvider>{ui}</LayoutContextProvider>
+            </PortalContextProvider>
         </MemoryRouter>
     );
 }

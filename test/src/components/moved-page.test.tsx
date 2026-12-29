@@ -2,6 +2,8 @@ import React from 'react';
 import {render, screen, waitFor} from '@testing-library/preact';
 import {Routes, Route, Navigate, useLocation, useNavigate, useParams} from 'react-router-dom';
 import MovedPage from '~/components/moved-page/moved-page';
+import {PortalContextProvider} from '~/contexts/portal';
+import InPortal from '~/../../test/helpers/in-portal';
 import MemoryRouter from '~/../../test/helpers/future-memory-router';
 
 const fetchMock = jest.fn();
@@ -61,12 +63,14 @@ function mockLocationReplace() {
 function renderAt(path: string) {
     render(
         <MemoryRouter initialEntries={['/start', path]} initialIndex={1}>
-            <Routes>
-                <Route path="/start" element={<ShowLocation />} />
-                <Route path="/new-page" element={<ShowLocation />} />
-                <Route path="/general/*" element={<GeneralRedirect />} />
-                <Route path="*" element={<NotFound />} />
-            </Routes>
+            <PortalContextProvider>
+                <Routes>
+                    <Route path="/start" element={<ShowLocation />} />
+                    <Route path="/new-page" element={<ShowLocation />} />
+                    <Route path="/general/*" element={<GeneralRedirect />} />
+                    <Route path="*" element={<NotFound />} />
+                </Routes>
+            </PortalContextProvider>
         </MemoryRouter>
     );
 }
@@ -131,6 +135,24 @@ describe('moved-page', () => {
 
         screen.getByRole('button', {name: 'Old page'}).click();
         await screen.findByText('At /new-page');
+    });
+
+    it('looks up the address without the portal, and stays in the portal', async () => {
+        answerWith({'/blog/old-post': '/blog/new-post'});
+        render(
+            <MemoryRouter initialEntries={['/my-portal/blog/old-post']}>
+                <PortalContextProvider>
+                    <InPortal portal="my-portal">
+                        <Routes>
+                            <Route path="/my-portal/blog/new-post" element={<ShowLocation />} />
+                            <Route path="*" element={<NotFound />} />
+                        </Routes>
+                    </InPortal>
+                </PortalContextProvider>
+            </MemoryRouter>
+        );
+
+        await screen.findByText('At /my-portal/blog/new-post');
     });
 
     it('shows the message for a redirect to the same page', async () => {

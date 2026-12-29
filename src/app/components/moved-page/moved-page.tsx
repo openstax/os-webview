@@ -2,6 +2,7 @@ import React from 'react';
 import {useLocation, useNavigate, useNavigationType, NavigationType} from 'react-router-dom';
 import {useDataFromSlug} from '~/helpers/page-data-utils';
 import linkHelper from '~/helpers/link';
+import usePortalContext, {pathAfterPrefix} from '~/contexts/portal';
 
 type Lookup = {location?: string; error?: unknown};
 
@@ -14,7 +15,8 @@ let hops = 0;
 
 function useDestination(location: string) {
     const {search, hash} = useLocation();
-    const url = new URL(location, window.location.origin);
+    const {hrefInPortal} = usePortalContext();
+    const url = new URL(hrefInPortal(location), window.location.origin);
 
     url.search ||= search;
     url.hash ||= hash;
@@ -44,7 +46,10 @@ function Follow({location, children}: React.PropsWithChildren<{location: string}
 }
 
 function LookUp({pathname, children}: React.PropsWithChildren<{pathname: string}>) {
-    const result = useDataFromSlug<Lookup>(`redirects/?path=${encodeURIComponent(pathname)}`, true);
+    const {portalPrefix} = usePortalContext();
+    // The CMS stores old addresses without the portal
+    const path = pathAfterPrefix(pathname, portalPrefix);
+    const result = useDataFromSlug<Lookup>(`redirects/?path=${encodeURIComponent(path)}`, true);
 
     if (!result) {
         return null;
