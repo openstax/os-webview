@@ -4,6 +4,9 @@ import DropdownSelect from '~/components/select/drop-down/drop-down';
 import {useNavigate, useLocation} from 'react-router-dom';
 import { FileButton } from '../errata-form/form/FileUploader';
 import useUserContext from '~/contexts/user';
+import {captureEvent} from '~/helpers/posthog';
+import settings from '~/helpers/window-settings';
+import usePortalContext from '~/contexts/portal';
 import './form.scss';
 
 type SetSubmitted = React.Dispatch<React.SetStateAction<boolean>>;
@@ -17,7 +20,6 @@ const options: {
     'Adopting OpenStax Textbooks',
     'OpenStax Kinetic',
     'OpenStax Assignable',
-    'Staxly, AI Study Coach',
     'Donations',
     'College/University Partnerships',
     'Media Inquiries',
@@ -77,19 +79,21 @@ function useIsEmbedded() {
     return pathname.includes('embedded');
 }
 
-function useAfterSubmit(setSubmitted?: SetSubmitted) {
+function useAfterSubmit(setSubmitted?: SetSubmitted, subject?: string) {
     const navigate = useNavigate();
     const isEmbedded = useIsEmbedded();
+    const {linkPrefix} = usePortalContext();
 
     return React.useCallback(
         () => {
+            captureEvent('contact_form_submitted', {subject});
             if (isEmbedded) {
                 (setSubmitted as SetSubmitted)(true); // the embedded form passes it
             } else {
-                navigate('/confirmation/contact');
+                navigate(`${linkPrefix}/confirmation/contact`);
             }
         },
-        [navigate, isEmbedded, setSubmitted]
+        [navigate, isEmbedded, setSubmitted, subject, linkPrefix]
     );
 }
 
@@ -118,7 +122,7 @@ function useSubjectWithInitialization() {
 }
 
 // This is an interim site; normally we can leave postTo null and the default
-// in the salesforceForm will be right.
+// in the salesforceForm will be right. The dev CMS replaces it with a test receiver.
 const newPostSite = 'https://hooks.zapier.com/hooks/catch/175480/3n62dhe/';
 
 export default function ContactForm({setSubmitted}: {setSubmitted?: SetSubmitted}) {
@@ -133,14 +137,16 @@ export default function ContactForm({setSubmitted}: {setSubmitted?: SetSubmitted
         [assignableSelected]
     );
     const postTo = React.useMemo(
-        () => (subject === 'OpenStax Polska') ? '/apps/cms/api/mail/send_mail' : newPostSite,
+        () => (subject === 'OpenStax Polska') ?
+            '/apps/cms/api/mail/send_mail' :
+            (settings().contactEndpoint ?? newPostSite),
         [subject]
     );
     const beforeSubmit = React.useCallback(
         () => setShowInvalidMessages(true),
         [setShowInvalidMessages]
     );
-    const afterSubmit = useAfterSubmit(setSubmitted);
+    const afterSubmit = useAfterSubmit(setSubmitted, subject);
     const searchParams = new window.URLSearchParams(window.location.search);
     const bodyParams = searchParams.getAll('body').join('\n');
     const {userStatus} = useUserContext();

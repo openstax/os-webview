@@ -1,5 +1,9 @@
 import React from 'react';
 import {act, render, screen} from '@testing-library/preact';
+import * as Sentry from '@sentry/react';
+import {CmsUnreachableError, NotJsonError} from '~/helpers/cms-errors';
+import * as BookTitles from '~/models/book-titles';
+import * as Retry from '~/helpers/retry';
 import {
     fetchFromCMS,
     getUrlFor,
@@ -7,9 +11,14 @@ import {
     useTextFromSlug
 } from '~/helpers/page-data-utils';
 
+jest.mock('@sentry/react', () => ({captureException: jest.fn()}));
+
 const mockFetch = jest.fn();
+const realRetry = Retry.default;
 
 global.fetch = mockFetch;
+// The real retry, without the wait between attempts
+jest.spyOn(Retry, 'default').mockImplementation((fn) => realRetry(fn, 3, 0));
 
 /* eslint-disable max-nested-callbacks */
 describe('page-data-utils', () => {
@@ -18,24 +27,96 @@ describe('page-data-utils', () => {
             mockFetch.mockResolvedValueOnce({
                 status: 404
             });
+            (Sentry.captureException as jest.Mock).mockClear();
             expect(await fetchFromCMS('whatever')).toEqual({
                 error: new Error('page not found'),
                 slug: 'whatever'
             });
+            expect(Sentry.captureException).not.toHaveBeenCalled();
         });
-        it('handles error', async () => {
+        it('returns CmsUnreachableError, reported once, when the fetch rejects', async () => {
             const saveWarn = console.warn;
 
             console.warn = jest.fn();
-            mockFetch.mockImplementation(() => {
-                throw new Error('expected error');
-            });
+            (Sentry.captureException as jest.Mock).mockClear();
+            mockFetch.mockClear();
+            mockFetch.mockRejectedValue(new TypeError('Load failed'));
+            const {error, slug} = await fetchFromCMS('whatever/more');
+
+            expect(slug).toBe('whatever/more');
+            expect(error).toBeInstanceOf(CmsUnreachableError);
+            expect(error.message).toBe('Couldn\'t reach the CMS for whatever/more');
+            expect(error.reason).toBe('Error: Maximum retries exceeded: TypeError: Load failed');
+            expect(mockFetch).toHaveBeenCalledTimes(3);
+            expect(console.warn).toHaveBeenCalledWith(error.message);
+            expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+            expect(Sentry.captureException).toHaveBeenCalledWith(error);
+            console.warn = saveWarn;
+        });
+        it('recovers when a retry succeeds without reporting', async () => {
+            (Sentry.captureException as jest.Mock).mockClear();
+            mockFetch.mockClear();
+            mockFetch
+                .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+                .mockResolvedValueOnce({
+                    status: 200,
+                    json: () => Promise.resolve({title: 'a page'})
+                });
             expect(await fetchFromCMS('whatever')).toEqual({
-                error: new Error('expected error'),
+                title: 'a page',
                 slug: 'whatever'
             });
-            expect(console.warn).toHaveBeenCalled();
+            expect(mockFetch).toHaveBeenCalledTimes(2);
+            expect(Sentry.captureException).not.toHaveBeenCalled();
+        });
+        it('returns NotJsonError, reported once, when the body is not JSON', async () => {
+            const saveWarn = console.warn;
+
+            console.warn = jest.fn();
+            (Sentry.captureException as jest.Mock).mockClear();
+            mockFetch.mockResolvedValueOnce({
+                status: 200,
+                json: () => Promise.reject(new SyntaxError('Unexpected token <'))
+            });
+            const {error} = await fetchFromCMS('whatever');
+
+            expect(error).toBeInstanceOf(NotJsonError);
+            expect(error.message).toBe('CMS returned no content type instead of JSON (HTTP 200) for whatever');
+            expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+            expect(Sentry.captureException).toHaveBeenCalledWith(error);
             console.warn = saveWarn;
+        });
+    });
+    describe('fetchFromCMS with a body that is not JSON', () => {
+        const saveWarn = console.warn;
+        const htmlResponse = (status: number, contentType: string | null) => ({
+            status,
+            headers: {get: (name: string) => (name === 'content-type' ? contentType : null)},
+            json: () => Promise.reject(new SyntaxError('Unexpected token \'<\''))
+        });
+
+        beforeEach(() => {console.warn = jest.fn();});
+        afterEach(() => {console.warn = saveWarn;});
+        it.each([
+            [200, 'text/html', 'text/html'],
+            [502, 'text/html; charset=utf-8', 'text/html'],
+            [502, null, 'no content type']
+        ])('reports HTTP %s with content type %s', async (status, header, shown) => {
+            mockFetch.mockResolvedValueOnce(htmlResponse(status, header));
+            const result = await fetchFromCMS('emergency/');
+
+            expect(result).toEqual({
+                error: new Error(`CMS returned ${shown} instead of JSON (HTTP ${status}) for emergency/`),
+                slug: 'emergency/'
+            });
+            expect(console.warn).toHaveBeenCalledWith(result.error.message);
+        });
+        it('returns the parsed body of a non-OK JSON response', async () => {
+            mockFetch.mockResolvedValueOnce({
+                status: 400,
+                json: () => Promise.resolve({detail: 'bad'})
+            });
+            expect(await fetchFromCMS('whatever', true)).toEqual({detail: 'bad', slug: 'whatever'});
         });
     });
     describe('getUrlFor', () => {
@@ -58,6 +139,29 @@ describe('page-data-utils', () => {
             expect(url).toContain('draft=');
             window.history.replaceState({}, '', '/');
         });
+        it('retries a failed book lookup on the next call', async () => {
+            const getBookTitles = jest.spyOn(BookTitles, 'getBookTitles');
+
+            getBookTitles
+                .mockRejectedValueOnce(new Error('temporary failure'))
+                .mockResolvedValueOnce([
+                    {
+                        id: 1,
+                        'book_state': 'live',
+                        title: 'Book Title',
+                        'promote_snippet': [],
+                        meta: {
+                            slug: 'originalslug',
+                            'detail_url': 'https://openstax.org/details/books/originalslug/'
+                        }
+                    }
+                ]);
+
+            await expect(getUrlFor('books/originalslug')).rejects.toThrow('temporary failure');
+            await expect(getUrlFor('books/originalslug')).resolves.toMatch(
+                'details/books/originalslug/?format=json'
+            );
+        });
     });
     describe('useDataFromPromise', () => {
         it('sets data to null when promise is missing', async () => {
@@ -71,6 +175,7 @@ describe('page-data-utils', () => {
         });
         it('sets data to null on rejection', async () => {
             const rejected = Promise.reject(new Error('test error'));
+
             function Component() {
                 const data = useDataFromPromise(rejected, 'default');
 
@@ -96,6 +201,7 @@ describe('page-data-utils', () => {
             }
 
             const {rerender} = render(<Component promise={stalePromise} />);
+
             rerender(<Component promise={currentPromise} />);
             resolveCurrent!('fresh');
             await screen.findByText('fresh');

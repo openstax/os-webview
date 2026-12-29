@@ -1,5 +1,8 @@
 import React from 'react';
-import bookPromise from '~/models/book-titles';
+import * as BookTitles from '~/models/book-titles';
+import {readJson, reported} from './cms-fetch';
+import {CmsUnreachableError} from './cms-errors';
+import retry from './retry';
 import urlFromSlug from './url-from-slug';
 
 type TypeAndValue = {
@@ -48,7 +51,7 @@ export async function getUrlFor(initialSlug: string) {
     if (initialSlug.startsWith('books/') && initialSlug.length > 6) {
         const strippedSlug = initialSlug.substring(6);
 
-        const bookList = await bookPromise;
+        const bookList = await BookTitles.getBookTitles();
         const bookEntry = bookList.find(
             (e) => e.meta.slug === strippedSlug
         );
@@ -87,21 +90,36 @@ export function camelCaseKeys(obj?: Json): Json | undefined {
     }, {} as Record<string, Json>);
 }
 
+async function fetchJson(slug: string, apiUrl: string) {
+    let response;
+
+    try {
+        // The retry timer also prevents reporting requests aborted at page unload.
+        response = await retry(() => fetch(apiUrl));
+    } catch (err) {
+        throw reported(new CmsUnreachableError(slug, err));
+    }
+    if (response.status === 404) {
+        return {error: new Error('page not found')};
+    }
+
+    try {
+        // `await` is required: without it .json() rejects outside the try
+        return await readJson(response, slug);
+    } catch (err) {
+        throw reported(err);
+    }
+}
+
 export async function fetchFromCMS(slug: string, preserveWrapping = false) {
     const apiUrl = await getUrlFor(slug);
     let data;
 
     try {
-        data = await fetch(apiUrl).then((response) => {
-            if (response.status === 404) {
-                return {error: new Error('page not found')};
-            }
-
-            return response.json();
-        });
-    } catch (err) {
-        console.warn(`ERROR fetching slug ${slug}: ${err}`);
-        data = {error: err};
+        data = await fetchJson(slug, apiUrl);
+    } catch (failure) {
+        console.warn((failure as Error).message);
+        data = {error: failure};
     }
 
     data.slug = slug;

@@ -1,5 +1,4 @@
 import React from 'react';
-import {PutAway} from '../shared';
 import useMSQueue from './queue';
 import './microsurvey-popup.scss';
 
@@ -12,9 +11,7 @@ export default function MicroSurvey() {
 
     return (
         <div id='microsurvey'>
-            <QueuedItem onDone={nextItem}>
-                <PutAway onClick={nextItem} />
-            </QueuedItem>
+            <QueuedItem onDone={nextItem} />
         </div>
     );
 }

@@ -1,10 +1,23 @@
 import React from 'react';
-import {render, screen} from '@testing-library/preact';
+import {render as originalRender, screen} from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import {LanguageContextProvider} from '~/contexts/language';
 import MemoryRouter from '~/../../test/helpers/future-memory-router';
+import ShellContextProvider from '~/../../test/helpers/shell-context';
 import LeftContent from '~/pages/details/common/resource-box/left-content';
 import * as TL from '~/pages/details/common/track-link';
+import * as PostHog from '~/helpers/posthog';
+
+// Resource buttons read the portal context, which the shell provides
+function render(ui: React.ReactElement) {
+    return originalRender(ui, {wrapper: ShellContextProvider});
+}
+
+// enroll() picks a variant at random; these assertions read the rendered Give label,
+// so the choice has to be deterministic here.
+jest.mock('@openstax/experiments', () => ({
+    enroll: jest.fn(({variants}) => variants[0])
+}));
 
 const mockUseUserContext = jest.fn();
 
@@ -80,7 +93,7 @@ describe('left-content', () => {
         });
         const model = {link, ...baseModel, ...{iconType: 'unlock'}};
 
-        render(<Component model={model} search="Student" />);
+        render(<Component model={model} search="STUDENT%20RESOURCES" />);
         const foundLink = screen.getByRole('link');
 
         expect(foundLink.textContent).toBe('button-label');
@@ -93,14 +106,23 @@ describe('left-content', () => {
         });
         const model = {link, ...baseModel, iconType: 'download'};
 
-        render(<Component model={model} />);
+        const captureEvent = jest.spyOn(PostHog, 'captureEvent').mockImplementation(() => undefined);
+
+        render(<Component model={model} search="instructor%20resources" />);
         const foundLink = screen.getByRole('link');
 
         expect(foundLink.textContent).toBe('button-label');
         await user.click(foundLink);
-        await screen.findByText('Give today');
+        expect(captureEvent).toHaveBeenCalledWith(
+            'resource_accessed',
+            {resource_name: 'heading', resource_category: undefined}
+        );
+        captureEvent.mockRestore();
+        const giveToday = await screen.findByText('Give today');
         const downloadLink = await screen.findByText('Go to your resource');
 
+        expect(giveToday.closest('a')?.getAttribute('href')).toContain('support-openstax-instructor-resources');
+        expect(document.querySelector('[data-nudge-placement="Instructor resource"]')).toBeTruthy();
         await user.click(downloadLink);
     });
     it('tracks a download for a signed-in non-instructor', async () => {
@@ -113,14 +135,16 @@ describe('left-content', () => {
         });
         const model = {link, ...baseModel, iconType: 'download'};
 
-        render(<Component model={model} search="Student" />);
+        render(<Component model={model} search="STUDENT%20RESOURCES" />);
         const foundLink = screen.getByRole('link');
 
         expect(foundLink.textContent).toBe('button-label');
         await user.click(foundLink);
-        await screen.findByText('Give today');
+        const giveToday = await screen.findByText('Give today');
         const downloadLink = await screen.findByText('Go to your resource');
 
+        expect(giveToday.closest('a')?.getAttribute('href')).toContain('support-openstax-student-resources');
+        expect(document.querySelector('[data-nudge-placement="Student resource"]')).toBeTruthy();
         await user.click(downloadLink);
 
         expect(trackLink).toHaveBeenCalledWith(expect.anything(), '1');
@@ -187,9 +211,11 @@ describe('left-content', () => {
 
         expect(foundLink.textContent).toBe('button-label');
         await user.click(foundLink);
-        await screen.findByText('Give today');
+        const giveToday = await screen.findByText('Give today');
         const downloadLink = await screen.findByText('Go to your resource');
 
+        expect(giveToday.closest('a')?.getAttribute('href')).toContain('support-openstax-subject');
+        expect(document.querySelector('[data-nudge-placement="? resource"]')).toBeTruthy();
         await user.click(downloadLink);
     });
     it('handles unknown icon and unknown search', async () => {

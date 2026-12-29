@@ -115,8 +115,7 @@
         grid-row-gap: 1rem;
         grid-template: 'image'  8rem
         'title'
-        'tags' 1fr
-        'rating';
+        'tags' 1fr;
         height: 100%;
         padding: $normal-margin;
         text-decoration: none;
@@ -149,30 +148,11 @@
             line-height: normal;
         }
 
-        .tags,
-        .stars-and-count {
+        .tags {
             @include body-font(1.2rem);
 
             color: text-color(helper);
-        }
-
-        .tags {
             grid-area: tags;
-        }
-
-        .stars-and-count {
-            align-items: center;
-            grid-area: rating;
-            display: grid;
-            grid-auto-flow: column;
-            grid-column-gap: 0.7rem;
-            justify-content: left;
-
-            .stars {
-                color: os-color(yellow);
-                font-size: 75%;
-                padding-bottom: 3%;
-            }
         }
     }
 

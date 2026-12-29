@@ -1,9 +1,7 @@
 import React from 'react';
 import * as Sentry from '@sentry/react';
 import buildContext from '~/components/jsx-helpers/build-context';
-import {useUserModel, UserModelType} from '~/models/usermodel';
-import useMyOpenStaxUser from '~/models/myopenstax-user';
-import {useRefreshable} from '~/helpers/data';
+import {useUserModel, isUserModelLoaded, UserModelType} from '~/models/usermodel';
 import debounce from 'lodash/debounce';
 
 const debouncedDebug = debounce((...args) => console.debug(...args), 100);
@@ -17,6 +15,13 @@ function checkUserForProblems(user?: Partial<UserModelType>) {
 }
 
 export type UserStatus = ReturnType<typeof getUserStatus>;
+
+function schoolFields(user: Partial<UserModelType>) {
+    return {
+        school: user.accountsModel?.school_name,
+        requestedSchool: user.accountsModel?.requested_school_name
+    };
+}
 
 function getUserStatus(user: Partial<UserModelType>) {
     const isInstructor =
@@ -32,7 +37,7 @@ function getUserStatus(user: Partial<UserModelType>) {
         lastName: user.last_name,
         email: user.email,
         userInfo: user,
-        school: user.accountsModel?.school_name,
+        ...schoolFields(user),
         uuid: user.uuid
     };
 }
@@ -50,11 +55,10 @@ function useContextValue() {
     const userStatus = React.useMemo(() => getUserStatus(model), [model]);
     const isVerified =
         model?.accountsModel?.faculty_status === 'confirmed_faculty';
-    const [fetchTime, updateMyOpenStaxUser] = useRefreshable(() => Date.now());
-    const myOpenStaxUser = useMyOpenStaxUser(isVerified, fetchTime);
     // Derive login state from userStatus (always available) with fallback to model
     // This is the canonical way to check if a user is logged in
     const isLoggedIn = Boolean(userStatus?.uuid || model?.uuid);
+    const userLoaded = isUserModelLoaded(model);
     const value = React.useMemo(
         () =>
             model.last_name
@@ -68,12 +72,11 @@ function useContextValue() {
                       uuid: model.uuid,
                       isVerified,
                       isLoggedIn,
-                      userStatus,
-                      myOpenStaxUser,
-                      updateMyOpenStaxUser
+                      userLoaded,
+                      userStatus
                   }
-                : {isLoggedIn, userStatus, myOpenStaxUser, uuid: userStatus?.uuid},
-        [model, userStatus, isVerified, isLoggedIn, myOpenStaxUser, updateMyOpenStaxUser]
+                : {isLoggedIn, userLoaded, userStatus, uuid: userStatus?.uuid},
+        [model, userStatus, isVerified, isLoggedIn, userLoaded]
     );
 
     React.useEffect(() => {

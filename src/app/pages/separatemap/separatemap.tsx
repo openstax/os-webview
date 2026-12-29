@@ -7,18 +7,8 @@ import useDocumentHead from '~/helpers/use-document-head';
 import cn from 'classnames';
 import SearchBox from './search-box/search-box';
 import {MapContextProvider} from './map-context';
+import usePortalContext from '~/contexts/portal';
 import './separatemap.scss';
-
-function GoBackControl() {
-    return (
-        <a href="/global-reach" className="back-impact-div">
-            <span className="close-map-msg">Close map</span>
-            <div className="back-impact-btn">
-                <FontAwesomeIcon icon={faTimes} className="left-arrow-bak" />
-            </div>
-        </a>
-    );
-}
 
 function SearchBoxDiv() {
     const [minimized, toggle] = useToggle(false);
@@ -32,6 +22,7 @@ function SearchBoxDiv() {
 
 function PopupMessage() {
     const [popupVisible, togglePopup] = useToggle(true);
+    const {linkPrefix} = usePortalContext();
 
     return (
         popupVisible && (
@@ -49,7 +40,7 @@ function PopupMessage() {
                 </div>
                 <div>Not seeing your school? Numbers aren&apos;t right?</div>
                 <div className="popup-msg-link">
-                    <a href="https://openstax.org/adoption">Let us know.</a>
+                    <a href={`${linkPrefix}/adoption`}>Let us know.</a>
                 </div>
                 <div>
                     Since our books are free, we rely on instructors to tell us
@@ -72,7 +63,6 @@ export default function SeparateMap() {
         <main id="maincontent" className="separatemap page">
             <MapContextProvider contextValueParameters={{id: 'mapd'}}>
                 <div id="mapd" className="mapd" />
-                <GoBackControl />
                 <SearchBoxDiv />
                 <PopupMessage />
             </MapContextProvider>

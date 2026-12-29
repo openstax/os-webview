@@ -1,6 +1,7 @@
 import React, {useState, useRef} from 'react';
 import useErrataFormContext from '../errata-form-context';
 import useUserContext from '~/contexts/user';
+import usePortalContext from '~/contexts/portal';
 import ErrorTypeSelector from './ErrorTypeSelector';
 import ErrorSourceSelector from './ErrorSourceSelector';
 import ErrorLocationSelector from './ErrorLocationSelector/ErrorLocationSelector';
@@ -10,6 +11,7 @@ import $ from '~/helpers/$';
 import Dialog from '~/components/dialog/dialog';
 import {useNavigate} from 'react-router-dom';
 import cn from 'classnames';
+import {getPostHogFormFields} from '~/helpers/posthog';
 import './form.scss';
 
 type ApiResponse = {
@@ -146,15 +148,16 @@ function removeEmptyFileWidgets(formEl: HTMLFormElement) {
 function useBannedDialog() {
     const [bannedText, setBannedText] = useState<string>();
     const navigate = useNavigate();
+    const {linkPrefix} = usePortalContext();
     const handleSubmissionResponse = React.useCallback(
         (json: ApiResponse) => {
             if (json.id) {
-                navigate(`/confirmation/errata?id=${json.id}`);
+                navigate(`${linkPrefix}/confirmation/errata?id=${json.id}`);
             } else if (json.submitted_by_account_id) {
                 setBannedText(json.submitted_by_account_id[0]);
             }
         },
-        [navigate]
+        [navigate, linkPrefix]
     );
 
     // TESTING
@@ -196,6 +199,12 @@ export default function ErrataForm() {
             const formEl = formRef.current;
             const putFileWidgetsBack = removeEmptyFileWidgets(formEl);
             const formData = new window.FormData(formEl);
+
+            Object.entries(getPostHogFormFields()).forEach(([name, value]) => {
+                if (value) {
+                    formData.set(name, value);
+                }
+            });
 
             // Programmatically post the form
             fetch(postEndpoint, {

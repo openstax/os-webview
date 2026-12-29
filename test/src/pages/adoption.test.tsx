@@ -8,6 +8,7 @@ import {SharedDataContextProvider} from '~/contexts/shared-data';
 import {LanguageContextProvider} from '~/contexts/language';
 import {UserContextProvider} from '~/contexts/user';
 import * as UM from '~/models/usermodel';
+import * as PostHog from '~/helpers/posthog';
 import * as CI from '~/components/contact-info/contact-info';
 import * as Renewals from '~/models/renewals';
 import HowUsing from '~/pages/adoption/how-using/how-using';
@@ -91,8 +92,11 @@ describe('adoption-form', () => {
             })
         );
         console.error = jest.fn();
+        const captureEvent = jest.spyOn(PostHog, 'captureEvent').mockImplementation(() => undefined);
         // Submit and get navigation error
         await user.click(screen.getByRole('button', {name: 'Submit'}));
+        expect(captureEvent).toHaveBeenCalledWith('adoption_form_submitted', {book_count: 1});
+        captureEvent.mockRestore();
         expect(console.error).toHaveBeenCalledWith(
             expect.stringContaining(
                 'Not implemented: HTMLFormElement.prototype.submit'
@@ -189,6 +193,53 @@ describe('adoption-form logged-in flow', () => {
         );
     });
 });
+describe('adoption-form subject interest', () => {
+    const user = userEvent.setup();
+
+    beforeAll(() => {
+        jest.spyOn(UM, 'useUserModel').mockReturnValue(
+            userModel as unknown as UM.UserModelType
+        );
+    });
+
+    afterAll(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('keeps the language suffix in subject_interest', async () => {
+        render(
+            <LanguageContextProvider>
+                <SharedDataContextProvider>
+                    <UserContextProvider>
+                        <MemoryRouter
+                            initialEntries={[
+                                '/details/books/college-algebra',
+                                '/adoption'
+                            ]}
+                        >
+                            <MainClassContextProvider>
+                                <AdoptionForm />
+                            </MainClassContextProvider>
+                        </MemoryRouter>
+                    </UserContextProvider>
+                </SharedDataContextProvider>
+            </LanguageContextProvider>
+        );
+
+        await screen.findByText(/Let us know you're using/);
+        await user.type(screen.getByRole('searchbox'), 'Cálculo');
+        await user.click(
+            (await screen.findAllByRole('checkbox', {name: /Cálculo/}))[0]
+        );
+
+        const subjectInterest = document.querySelector(
+            'input[name="subject_interest"]'
+        ) as HTMLInputElement;
+
+        expect(subjectInterest.value).toBe('Calculus Volume 1 [Spanish]');
+    });
+});
+
 describe('adoption-form year selection', () => {
     const user = userEvent.setup();
     const Component = () => (
@@ -444,6 +495,7 @@ describe('how-using', () => {
         const selectedBooks: SalesforceBook[] = [
             {
                 text: 'Fisica universitaria volumen 1',
+                title: 'Fisica universitaria volumen 1',
                 value: 'University Physics [Spanish]',
                 comingSoon: false,
                 subjects: [],
@@ -510,5 +562,33 @@ describe('adoption-form edge cases for 100% coverage', () => {
 
         // Now it should be unchecked (testing the filter path at line 158)
         expect(checkedBox.checked).toBe(false);
+    });
+});
+describe('adoption-form pending school change', () => {
+    afterAll(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('shows the requested school and posts the confirmed one', async () => {
+        jest.spyOn(UM, 'useUserModel').mockReturnValue({
+            ...userModel,
+            accountsModel: {...userModel.accountsModel, requested_school_name: 'Texas Tech'}
+        } as unknown as UM.UserModelType);
+        render(
+            <LanguageContextProvider>
+                <SharedDataContextProvider>
+                    <UserContextProvider>
+                        <MemoryRouter initialEntries={['/details/books/college-algebra', '/adoption']}>
+                            <MainClassContextProvider>
+                                <AdoptionForm />
+                            </MainClassContextProvider>
+                        </MemoryRouter>
+                    </UserContextProvider>
+                </SharedDataContextProvider>
+            </LanguageContextProvider>
+        );
+
+        await screen.findByText('Texas Tech');
+        expect(document.querySelector<HTMLInputElement>('input[name="school"]')?.value).toBe('Test University');
     });
 });

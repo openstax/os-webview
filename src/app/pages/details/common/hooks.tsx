@@ -50,9 +50,7 @@ function toBlurb(partner: PartnerData) {
         description: pData.shortPartnerDescription,
         cost: pData.affordabilityCost,
         type: pData.partnerType,
-        url: `/partners?${pData.partnerName}`,
-        rating: pData.averageRating?.ratingAvg,
-        ratingCount: pData.ratingCount
+        url: `/partners?${pData.partnerName}`
     };
 }
 

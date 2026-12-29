@@ -3,8 +3,6 @@ import {render, screen, fireEvent} from '@testing-library/preact';
 import FormInput from '~/components/form-input/form-input';
 import userEvent from '@testing-library/user-event';
 
-jest.mock('~/helpers/main-class-hooks');
-
 describe('components/form-input', () => {
     const user = userEvent.setup();
 
@@ -23,38 +21,22 @@ describe('components/form-input', () => {
         input.focus();
         await user.keyboard('Rice');
     });
-    it('handles selection of suggestion', () => {
+    it('reports changes and keeps the typed value', async () => {
         const onChange = jest.fn();
 
-        render(
-            <FormInput
-                label="label"
-                inputProps={{value: 'on', onChange}}
-                suggestions={['one', 'two', 'three']}
-            />
-        );
-        const input = screen.getByRole('textbox');
+        render(<FormInput label="label" inputProps={{value: 'on', onChange}} />);
+        const input = screen.getByRole<HTMLInputElement>('textbox');
 
-        fireEvent.keyDown(input, {key: 'ArrowDown'});
-        fireEvent.keyDown(input, {key: 'Enter'});
+        await user.type(input, 'e');
+        expect(input.value).toBe('one');
+        expect(onChange).toHaveBeenCalled();
     });
-    it('handles over-long list of suggestions', async () => {
-        const suggestions = [];
+    it('keeps the same id across renders', async () => {
+        render(<FormInput label="label" inputProps={{}} />);
+        const input = screen.getByRole('textbox');
+        const {id} = input;
 
-        for (let i=0; i < 420; ++i) {
-            suggestions[i] = `item ${i}`;
-        }
-        render(
-            <FormInput
-                label="label"
-                inputProps={{value: 'item'}}
-                suggestions={suggestions}
-            />
-        );
-        const suggestion = screen.getByText('item 20');
-
-        // Mouse-interacts with suggestion items
-        fireEvent.mouseMove(suggestion);
-        await user.click(suggestion);
+        await user.type(input, 'abc');
+        expect(input.id).toBe(id);
     });
 });

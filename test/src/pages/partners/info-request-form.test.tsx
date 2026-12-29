@@ -4,14 +4,15 @@ import userEvent from '@testing-library/user-event';
 import ShellContextProvider from '~/../../test/helpers/shell-context';
 import * as PC from '~/pages/partners/partner-details/partner-context';
 import * as SFBC from '~/components/multiselect/book-tags/sf-book-context';
+import * as PostHog from '~/helpers/posthog';
+import * as FT from '~/components/form-target/form-target';
 import sfBooks from '~/../../test/src/data/sf-all-books';
 import InfoRequestForm from '~/pages/partners/partner-details/info-request-form/info-request-form';
 import {SearchContextProvider} from '~/pages/partners/search-context';
-import {
-    useAcceptValue,
-    useSetValueFromTarget,
-    useDoSubmit
-} from '~/pages/partners/partner-details/info-request-form/school-selector';
+import {useDoSubmit} from '~/pages/partners/partner-details/info-request-form/school-selector';
+
+// The page's layout provides the context this hook needs
+jest.mock('~/helpers/main-class-hooks', () => ({useMainSticky: jest.fn()}));
 
 async function renderForm() {
     render(
@@ -51,7 +52,7 @@ describe('partners/info-rquest-form', () => {
     it('renders form and accepts input', async () => {
         mockPC.mockReturnValue(mockPC1);
         renderForm();
-        const select = screen.getByRole('combobox');
+        const [select] = screen.getAllByRole('combobox');
 
         await user.click(select);
 
@@ -70,35 +71,36 @@ describe('partners/info-rquest-form', () => {
         renderForm();
         screen.getByText('is an abnormal', {exact: false});
     });
+    it('calls captureEvent and toggleForm after form submission', async () => {
+        const toggleForm = jest.fn();
+
+        mockPC.mockReturnValue({...mockPC1, toggleForm});
+        let capturedAfterSubmit: (() => void) | undefined;
+        const ftSpy = jest.spyOn(FT, 'default').mockImplementation(
+            (cb?: () => void) => {
+                capturedAfterSubmit = cb;
+                return {
+                    onSubmit: jest.fn(),
+                    submitting: false,
+                    FormTarget: jest.fn().mockReturnValue(null)
+                } as unknown as ReturnType<typeof FT.default>;
+            }
+        );
+
+        const captureEvent = jest.spyOn(PostHog, 'captureEvent').mockImplementation(() => undefined);
+
+        renderForm();
+        await screen.findByText(/Next/);
+        capturedAfterSubmit?.();
+
+        expect(captureEvent).toHaveBeenCalledWith('partner_info_requested', {partner_name: 'A Test'});
+        captureEvent.mockRestore();
+        expect(toggleForm).toHaveBeenCalled();
+        ftSpy.mockRestore();
+    });
 });
 
 describe('school-selector utilities', () => {
-    it('useAcceptValue sets a value', () => {
-        const setValue = jest.fn();
-
-        function Component() {
-            const accept = useAcceptValue(setValue);
-
-            accept({value: 'a value'});
-            return null;
-        }
-
-        render(<Component />);
-        expect(setValue).toHaveBeenCalledWith('a value');
-    });
-    it('useSetValueFromTarget sets a value', () => {
-        const setValue = jest.fn();
-
-        function Component() {
-            const accept = useSetValueFromTarget(setValue);
-
-            accept({target: {value: 'a value'}} as unknown as React.ChangeEvent<HTMLInputElement>);
-            return null;
-        }
-
-        render(<Component />);
-        expect(setValue).toHaveBeenCalledWith('a value');
-    });
     it('useDoSubmit calls form.submit and afterSubmit', () => {
         const form = {submit: jest.fn()} as unknown as HTMLFormElement;
         const afterSubmit = jest.fn();

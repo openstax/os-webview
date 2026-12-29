@@ -10,7 +10,7 @@ OpenStax webview — the main openstax.org website. A Preact/TypeScript SPA that
 
 ### Build
 ```bash
-script/build             # Dev build (output in dev/)
+script/build             # Dev build (output in dist/; needs nvm, else run `yarn webpack --mode development`)
 ```
 
 ### Testing
@@ -19,7 +19,11 @@ yarn test                # Run all tests with coverage
 yarn jest layout.test    # Run a single test by name pattern
 yarn jest test/src/components/shell.test.tsx  # Run a specific test file
 ```
-Note: Tests require the dev build (`dev/` directory) to exist.
+Note: Tests require the build (`dist/` directory) to exist.
+CI runs `jest --coverage ./test/src` with a 100% global threshold on branches, lines, functions and
+statements (`package.json`), so one untested branch fails the build even when every test passes. Run
+the same command before pushing. If `.claude/worktrees/` exists, add
+`--testPathIgnorePatterns '/.claude/worktrees/'`, or jest also runs the worktree copies.
 
 ### Linting
 ```bash
@@ -34,13 +38,12 @@ yarn lint:css            # Stylelint on SCSS files
 ### Framework & Rendering
 - **Preact** with `@preact/compat` aliased as `react`/`react-dom` (in both webpack and jest configs)
 - **React Router DOM v6** for routing
-- **Emotion** (`@emotion/react`, `@emotion/styled`) for CSS-in-JS alongside SCSS files
 - **React Intl** for internationalization (babel-plugin-formatjs for message extraction)
 
 ### Entry Point & App Structure
 - `src/app/main.js` — bootstraps the app: fetches CMS settings, renders `<App>` into `#app`
 - `src/app/components/shell/shell.tsx` — top-level component, wraps everything in context providers
-- Context provider nesting: `SharedData → User → Language → Portal → SubjectCategory → BrowserRouter`
+- Context provider nesting: `SharedData → User → Personalization → Language → Portal → SubjectCategory → BrowserRouter`
 - `src/app/components/shell/router.tsx` — main route definitions
 
 ### State Management
@@ -52,12 +55,95 @@ All state management uses React Context (no Redux). Key contexts in `src/app/con
 - `salesforce.tsx` — Salesforce form integration
 - `shared-data.ts` — shared data across components
 - `subject-category.ts` — subject filtering
+- `personalization.tsx` — audience and segments for the visitor (see below)
+
+#### Personalization
+`usePersonalization()` returns `{status, data, has(segment)}`; `status` is `loading | anonymous | ready | error`.
+The provider sits directly inside the User provider and reads `GET /api/v1/personalization` from sfapi
+(`models/personalization.ts`, via `sfApiFetch(..., {withCredentials: true})`). Only contract `v: 1` payloads
+are accepted; any other version, a null, or a failed request is `error`. They reach Sentry as two issues:
+  "Personalization request failed" (the request never completed or the body was not JSON) and "Unusable
+  personalization response" (sfapi answered with JSON that is not contract v1, which means sfapi changed). The
+  first is mostly dropped connections and visitors leaving the page, but an sfapi outage lands there too: sfapi's
+  error pages carry no CORS headers, so the browser reports them as network errors and hides the status. Don't
+  archive it as noise; a jump in users affected is the frontend's only sign that sfapi is down.
+- Anonymous visitors get `anonymous` and no request. Logged-in visitors trigger one request per page load,
+  shared by every consumer and keyed by the user's uuid, so a different login refetches.
+- sessionStorage holds only `{uuid, audience, segments, v, savedAt}` (10-minute TTL) so a reload paints
+  without flicker. It is used only while the request is in flight and only if the uuid matches. Until the
+  response arrives, `data` has just those fields; `first_name`, `school`, `adoption` and `assignable` are
+  undefined.
+- Source of truth: Accounts owns identity and verification; sfapi owns school, adoption and Assignable
+  state; the CMS owns content and flags.
+- The renewal popup (`layouts/default/microsurvey-popup/`) goes to viewers with `role:instructor` and
+  `adopter:renewal_due`, and never shows on `error`. It reads books and last year's student counts from sfapi
+  `adoptions/renewal-status` and posts to the same Pardot handler as `/renewal-form`, through a hidden iframe.
+  The page cannot see whether Pardot accepted the submission. `renewal-fields.tsx` holds the fields both forms send.
+  The popup can only report English, so anyone with a book in another language gets a link to the full form.
+  To measure it, use `popup-one-tap`: it is the nudge placement on views and clicks, and `from=popup-one-tap` in
+  `Adoption__c.Tracking_Parameters__c`. `from=popup` there means the popup's link to the full form. PostHog gets
+  `renewal_submitted` when the post finishes; `/renewal-form` doesn't send it.
+- Guardrail: personalization data never goes on `window`, in `dataLayer`, GTM or Sentry, or in storage
+  other than the segments above. GTM tags and CMS embeds can read anything global. The one exception is
+  PostHog: `components/shell/posthog-identity.tsx` identifies a logged-in visitor by uuid and sets
+  `audience`, `segments` and the school name as person properties, for experiment targeting and
+  breakdowns. Names, adoption books and Assignable details never go to PostHog.
 
 ### Data Fetching
 - `src/app/helpers/cms-fetch.ts` — primary data fetching utility, wraps `fetch()` with retry logic
 - CMS API endpoint controlled by `API_ORIGIN` env var (defaults to `https://dev.openstax.org`)
 - Settings loaded from `{API_ORIGIN}/cms/webview-settings`
 - Custom hooks (`usePageData`, `useDocumentHead`, etc.) in `src/app/helpers/`
+- CMS failures are reported to Sentry where they happen (`cmsFetch`, `fetchFromCMS`, and
+  `useFetchedData`'s slug branch), as the classes in `helpers/cms-errors.ts`:
+  `CmsUnreachableError` (fetch rejected) and `NotJsonError`
+  (`CMS returned text/html instead of JSON (HTTP 502) for <path>`). Keep the browser's own error
+  text out of their messages: each engine words it differently, and those wordings are on
+  Sentry's noise lists. `CmsUnreachableError` keeps it in `reason`, which Sentry shows as extra
+  data. `applyCmsRules` in `beforeSend` keeps the first of each kind per endpoint per page load.
+  Every `CmsUnreachableError` goes to one Sentry issue at warning level, because only a jump in the
+  count means anything; filter by the `cms_endpoint` tag to see one endpoint. `NotJsonError` gets an
+  issue per endpoint. Call sites may report the same error object again; Sentry skips an object it
+  has already captured.
+- sfapi host (`src/app/models/sfapi.ts`) follows `accountHref`: dev and qa call
+  `dev.salesforce.openstax.org`; staging and production call `salesforce.openstax.org`.
+- Book details "used in N classrooms, saving students $S" numbers come from sfapi
+  (`GET /api/v1/impact/books?name=<salesforce_name>`, Tableau rollover model), fetched by
+  `src/app/models/book-impact.ts`. The CMS `adoptions`/`savings` fields are stale and unused.
+- `~/models/sfapi.ts` sends no cookies by default. Pass `{withCredentials: true}` only for endpoints
+  that need the Accounts login cookie (sfapi must allow credentials for that origin). Send no
+  headers beyond `Accept`: anything else triggers a CORS preflight, and sfapi allows a fixed list.
+  Writes go through `sfApiPost`, which fetches a CSRF token from `/csrf` first. sfapi accepts
+  cookie-authenticated writes only from its named frontend origins, on its browser-facing routes.
+  CORS allows only each environment's own openstax.org origins (production sfapi allows only the apex; dev
+  sfapi allows dev, qa and staging), so development builds (`script/dev`) never call sfapi. `sfApiFetch`
+  answers from `models/sfapi-samples.ts` instead: a new endpoint needs a sample there.
+- Forms and live addresses: the CMS gives every environment the same live Pardot addresses, and the contact
+  form's Zapier address is in the code. Development builds load `helpers/block-live-forms.ts`, which sends any
+  form to `about:blank` (with a console warning) unless it posts to localhost, dev or the Salesforce sandbox.
+  It does not see `fetch` calls. The dev CMS publishes a test receiver's addresses instead of the live ones
+  (openstax-cms `salesforce/form_test.py`), so give a new form an address the CMS can replace. Staging is live.
+- School search (`src/app/models/use-school-suggestion-list.ts`) reads sfapi `GET /api/v1/schools?name=`
+  through `sfApiFetch`, with a 3-character minimum and a 200 ms debounce. sfapi returns at most 50 schools,
+  prefix matches first, and does not say when it left some out. An answer with fewer than 50 is complete, so
+  the hook filters it locally for longer queries instead of asking again (sfapi throttles this route per IP).
+  The hook's `status` is `idle | loading | ready | error`. A 404 is `ready` with no schools. A 429 or a
+  network failure is `error`, and only the network failure is reported to Sentry. There is no CMS
+  fallback. sfapi adds `total_school_enrollment` for openstax.org origins; it becomes a string for the form's
+  hidden field, or empty. The separatemap page still uses the CMS schools endpoint through `query-schools.ts`.
+- Every form with a school field uses `src/app/components/school-combobox/`: interest, adoption and gated
+  blog content (through `ContactInfo`), the thank-you note, and the partner info request. The "We don't have
+  that school" questions open only after the visitor leaves the field or picks "Not in the list?", and never
+  while a search is running. Until the name is resolved the input is invalid, so a form cannot be submitted
+  without the school type and location. Typing a listed name in full selects that school only when one
+  school has the name; when several do, the visitor has to pick one or say theirs is not listed.
+- Logged-in visitors on the adoption and renewal forms see `src/app/components/school-on-file/` instead of a
+  school field. It links to the Accounts profile, the one place a person changes their school, because
+  Salesforce files an adoption under the school on the person's Contact and ignores the `school` a form
+  sends. For a person with a Contact, a school change waits for Customer Experience to review it. Until then
+  Accounts keeps returning the confirmed school in `school_name` and puts the request in
+  `requested_school_name`. The component shows the request as waiting for review. The forms still post only
+  the confirmed school.
 
 ### Code Splitting
 - `src/app/helpers/jit-load.tsx` — lazy loading wrapper using `React.lazy` + `Suspense`
@@ -65,6 +151,59 @@ All state management uses React Context (no Redux). Key contexts in `src/app/con
 - Production chunk names are content-hashed, so a deploy invalidates all ~500 of them. A tab
   opened before a deploy 404s on the next chunk it requests; `src/app/helpers/stale-chunk.ts`
   detects that and reloads (at most twice per tab, tracked in sessionStorage).
+
+### Flex pages and audience gating
+- `src/app/pages/flex-page/flex-page.tsx` renders CMS-authored flex pages via
+  `@openstax/flex-page-renderer`'s `ContentBlockRoot`, using the block components in
+  `src/app/pages/flex-page/block-map.ts`.
+- CMS editors can set a free-text `rendering_condition` on a `hero`, `section`, or CTA button-bar
+  block (comma-separated condition slugs — OR semantics, at least one active slug renders the
+  block). `src/app/helpers/use-audience-conditions.ts` returns the slugs that apply to the current
+  viewer and `flex-page.tsx` passes that as `activeConditions` to `ContentBlockRoot`. The slugs are
+  the segments from sfapi personalization (see State Management); only when that request fails does
+  the hook fall back to deriving them from the Accounts user model, so gating degrades to the
+  pre-sfapi behaviour instead of breaking.
+- Slug vocabulary (the source of truth — keep this table, the CMS field's help text, and sfapi's
+  segment list in sync). The condition column is the Accounts-derived fallback (`buildConditions`
+  in the hook); sfapi computes the same segments server-side and also returns server-only ones such
+  as `adopter:current`, `adopter:renewal_due`, `adopter:lapsed`, `adopter:confirmed`,
+  `school:assignable_possible` and `assignable:user`, which have no fallback and are never active
+  when sfapi is down. `adopter:yes` may be absent from sfapi if Accounts does not expose it:
+  check that before relying on it.
+
+  | slug | condition |
+  |---|---|
+  | `role:anonymous` | not logged in |
+  | `role:student` | `accountsModel.self_reported_role === 'student'` |
+  | `role:instructor` | `accountsModel.faculty_status === 'confirmed_faculty'` |
+  | `role:admin` | `accountsModel.self_reported_role` is `administrator`, `librarian`, or `designer` |
+  | `status:verified` | `accountsModel.faculty_status === 'confirmed_faculty'` |
+  | `status:pending` | `userModel.pendingInstructorAccess` is true |
+  | `school:assignable` | `accountsModel.assignable_school_integrated === true` |
+  | `adopter:yes` | `accountsModel.using_openstax === true` |
+
+  A viewer can match several slugs at once (e.g. a confirmed-faculty self-declared administrator
+  gets `role:instructor`, `status:verified`, and `role:admin`).
+- `useAudienceConditions` returns `undefined` while personalization is `loading`, not an early
+  `['role:anonymous']`. That keeps gating additive: unconditioned blocks always render, and a
+  conditioned block only appears once the viewer's audience is actually known — emitting
+  `role:anonymous` immediately would show anonymous content to a logged-in instructor for a
+  moment and then swap it, a flash of wrong content plus a double layout shift. It returns
+  `['role:anonymous']` for `anonymous`, `data.segments` for `ready`, and the Accounts-derived
+  slugs for `error`.
+- `block-map.ts` wraps every block type (not just hero/section/CTA) with the same
+  `rendering_condition` check at module scope, so gating works even for block types the
+  `flex-page-renderer` package hasn't added its own check to yet. The condition value is a
+  comma-separated string, which is what the CMS's `rendering_condition` field emits and what the
+  renderer's own hero, section and CTA checks require.
+
+### Patched dependencies
+- `patches/` holds `patch-package` diffs, reapplied by the `postinstall` script on every install.
+- `react-aria-carousel@0.2.0` is patched because its MutationObserver calls `hasAttribute` on
+  every added node, including text nodes, which throws on any page with a carousel. 0.2.0 is the
+  newest published version, so there is no upgrade to take instead. `test/src/components/
+  carousel.test.tsx` asserts the patch is present, since an install that skips scripts drops it
+  silently.
 
 ### Routing
 Main routes in `router.tsx`:
@@ -94,7 +233,6 @@ Main routes in `router.tsx`:
 - React hooks rules enforced (`exhaustive-deps` is an error)
 - `no-shadow` enabled — avoid variable shadowing
 - Unused vars pattern: prefix with `_`
-- The `css` prop is allowed on JSX elements (Emotion)
 
 ### Prettier Config
 - Single quotes, no trailing commas, no bracket spacing, JSX uses double quotes
@@ -106,10 +244,25 @@ Main routes in `router.tsx`:
 ## Error reporting (Sentry)
 
 - `src/app/sentry.js` is the only `Sentry.init` — imported first by `main.js`.
-- `beforeSend` drops everything except `openstax.org`, so dev/staging errors never reach Sentry.
-- Noise filtering lives in three lists there: `ignoreErrors` (exact messages), `ignoreMessages`
-  (substring match, applied in `beforeSend`), and `denyUrls` (script origin). Use `denyUrls`,
-  not `ignoreUrls` — the latter was removed in SDK v7 and silently does nothing.
+- `enabled` is false everywhere but `openstax.org`. Don't move that check into `beforeSend`:
+  session envelopes skip `beforeSend`, so dev and staging would still skew release health.
+- Noise filtering lives in four lists. `ignoreErrors` stays in `sentry.js`: Sentry
+  substring-matches it against the whole exception value, which is too broad to reuse. The other
+  three are in `src/app/helpers/exception-filters.ts` — `ignoreMessages`
+  (substring match, applied in `beforeSend`), `denyFrameSchemes` (drops an exception whose every
+  stack frame is a browser-extension url, including Safari's `webkit-masked-url://`), and
+  `denyUrls` (script origin). Use `denyUrls`, not `ignoreUrls` — the latter was removed in SDK v7
+  and silently does nothing.
+- `beforeSend` also drops errors whose stack has no `/dist/` frame and whose script frames all
+  come from other origins (vendor CDNs, extensions). Inline frames, which carry the page's URL,
+  are kept, because GTM custom-HTML tags (consent, PostHog) and CMS embeds run that way. The
+  exception is Chrome and the Google app on iOS: they inject inline scripts of their own, so
+  there every stack with no `/dist/` frame is dropped.
+- CMS-embedded scripts (RawHTML `embed`, which includes flex-page HTML blocks) run from `blob:`
+  URLs that `activate-scripts.ts` records. `beforeSend` keeps their errors on every browser and
+  tags them `cms_embed:true`, for filtering or alerting. A `blob:` URL is used rather than
+  `//# sourceURL` because WebKit ignores `sourceURL` in stacks, and a `sourceURL` on another
+  origin makes WebKit mute the error entirely.
 - Integrations come from `@sentry/react` (v10). Do not add `@sentry/integrations`; it pulls a
   second copy of the SDK core into the bundle. `dedupe` is already on by default.
 - Errors only — no tracing, replay, or feedback. `browserTracingIntegration` is deliberately
@@ -119,10 +272,49 @@ Main routes in `router.tsx`:
 - Render errors surface through `useErrorBoundary` in `shell/router-context.tsx`. That hook
   swallows the error unless a handler is passed, so the `Sentry.captureException` callback
   there is load-bearing.
+- Anywhere we start handling a rejection that used to go unhandled, report it with
+  `Sentry.captureException`: handling it removes it from Sentry's unhandled-rejection capture.
+- Filters here reach only pages running the current bundle. Restored Safari and iOS tabs keep
+  running builds that are months old, so a new ignore entry won't silence them. Filter those by
+  release in Sentry instead.
 - User context (uuid, `logged_in`, `user_role`) is attached in `contexts/user.ts`. Keep names
   and emails out of it.
 - Chunk-load failures are recovered from rather than reported — see `stale-chunk.ts`. They stay
   in the ignore lists because Sentry's own global handlers capture them before the reload runs.
-- Source maps upload from `build.yml` on `main` and tags, under release `osweb@<package.json
-  version>` — that must stay in sync with `release` in `sentry.js`. Needs the
-  `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and `SENTRY_PROJECT` repo secrets.
+- Source maps are uploaded by CodeBuild, not GitHub Actions (`bit-deployment`
+  `cfn/fe_project.yml`). After `script/build production` it runs `posthog-cli sourcemap process`,
+  then `sentry-cli sourcemaps inject` and `upload` on `dist/`, under release
+  `osweb@$RELEASE_VERSION` (the release tag). `sentry.js` builds the same string from
+  `process.env.RELEASE_VERSION`. Tokens come from SSM `/shared/codebuild/*`. If one is missing the
+  build warns and skips the upload, so a release can ship unsymbolicated without failing.
+
+## PostHog analytics and experiments
+
+- `helpers/posthog.ts` is the only handle on PostHog for analytics: feature flags
+  (`useExperimentReader`), events (`captureEvent`), super properties (`registerProperties`), and
+  `whenPostHogLoads` for anything that must wait for GTM to load PostHog. Calls made before then are
+  dropped, not queued.
+- Some events come from GTM tags, not this repo, and GTM decides what counts:
+  - `book_engagement_clicked` matches link text: View online, Download a PDF, Order a print copy, Table of
+    contents, the Instructor and Student resources tabs, Download for Kindle, and the order options.
+  - `resource_downloaded` matches only some instructor-resource file URLs.
+  - The others are `donate_clicked`, `nav_click` (`[data-analytics-link]`) and `form_submitted_gtm`.
+
+  `book_engagement_clicked` and `donate_clicked` are PostHog conversion goals. Don't capture the same
+  clicks again from code under another name. `resource_accessed` is not a duplicate: it covers every
+  resource item, which neither GTM event does.
+
+  The CMS sends `errata_submitted` and `thankyou_note_submitted` itself when it saves the row. Don't
+  capture them here. The CMS API strips cookies and headers, so both forms post `posthog_distinct_id`,
+  `posthog_session_id` and `page_path` (from `getPostHogFormFields`) with the form. They are read at
+  submit, not at render, because PostHog can finish loading after the page does. Event properties
+  are snake_case (`book_slug`, `search_query`).
+
+## Error reporting (PostHog)
+
+- Webview errors go to Sentry only. Don't report them to PostHog from this repo.
+- PostHog is loaded by a Custom HTML tag in the GTM container, not by this bundle. Its
+  `posthog.init` passes `capture_exceptions: false` when the dataLayer holds
+  `'os.app': 'os-webview'` (pushed by `tag-manager.js`). That init option overrides the project's
+  autocapture setting, which stays on for the other apps sharing the PostHog project (Accounts,
+  help). Because GTM always loads the current tag, this reaches stale bundles too.

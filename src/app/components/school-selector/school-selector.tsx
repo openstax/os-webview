@@ -1,55 +1,34 @@
 import React from 'react';
-import FormInput from '~/components/form-input/form-input';
+import SchoolCombobox from '~/components/school-combobox/school-combobox';
+import useSchoolField from '~/components/school-combobox/use-school-field';
 import FormSelect from '~/components/form-select/form-select';
 import FormRadioGroup from '~/components/form-radiogroup/form-radiogroup';
-import useMatchingSchools, {schoolTypeValues} from '~/models/use-school-suggestion-list';
-import type {SchoolInfo as School} from '~/models/query-schools';
+import {
+    schoolTypeValues,
+    type SchoolSuggestion as School
+} from '~/models/use-school-suggestion-list';
 import {useIntl, FormattedMessage} from 'react-intl';
 import './school-selector.scss';
 
 export default function SchoolSelector({initialValue = ''}) {
-    const [value, setValue] = React.useState(initialValue);
-    const {schoolNames, schoolIsOk, selectedSchool} = useMatchingSchools(value);
-    const showSchoolInfo = !schoolIsOk && value.length > 3;
-    const onChange = React.useCallback(
-        ({target}: React.ChangeEvent<HTMLInputElement>) => setValue(target.value),
-        []
-    );
+    const field = useSchoolField(initialValue);
+    const {selectedSchool, isUnlisted, status} = field;
     const {formatMessage} = useIntl();
-
-    React.useLayoutEffect(() => {
-        if (showSchoolInfo) {
-            if (document.hasFocus()) {
-                const putFocusBack = document.activeElement as HTMLElement;
-
-                window.setTimeout(() => {
-                    putFocusBack.focus();
-                }, 40);
-            }
-        }
-    }, [showSchoolInfo]);
 
     return (
         <div>
-            <FormInput
+            <SchoolCombobox
+                field={field}
                 label={formatMessage({id: 'contact-info.school'})}
-                suggestions={schoolNames}
-                inputProps={{
-                    type: 'text',
-                    name: 'school',
-                    required: true,
-                    autoComplete: 'off',
-                    value,
-                    onChange
-                }}
+                name="school"
             />
             {selectedSchool && <SchoolHiddenInfo school={selectedSchool} />}
-            {showSchoolInfo && <SchoolInfo />}
+            {isUnlisted && <SchoolInfo searchFailed={status === 'error'} />}
         </div>
     );
 }
 
-function SchoolInfo() {
+function SchoolInfo({searchFailed}: {searchFailed: boolean}) {
     const {formatMessage} = useIntl();
     // Because they have to be statically evaluate-able
     const schoolTypeLabels = {
@@ -73,7 +52,11 @@ function SchoolInfo() {
     return (
         <div className="school-info">
             <div className="instructions">
-               <FormattedMessage id="contact-info.school-not-found" />
+                {searchFailed ? (
+                    <FormattedMessage id="contact-info.school-search-failed" />
+                ) : (
+                    <FormattedMessage id="contact-info.school-not-found" />
+                )}
             </div>
             <FormSelect
                 label={schoolTypeLabel}
@@ -95,14 +78,14 @@ function SchoolInfo() {
 }
 
 
-function SchoolHiddenInfo({school}: {school: Exclude<School, null>}) {
+function SchoolHiddenInfo({school}: {school: School}) {
     return (
         <React.Fragment>
             <input type="hidden" name="school_type" value={school.type} />
             <input type="hidden" name="school_location" value={school.location} />
             <input
                 type="hidden" name="school_total_enrollment"
-                value={school.total_school_enrollment ?? ''}
+                value={school.total_school_enrollment}
             />
         </React.Fragment>
     );

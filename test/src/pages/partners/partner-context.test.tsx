@@ -27,8 +27,6 @@ const model = {
     videos: [],
     type: 'Online homework',
     cost: '$26-$40; >$40',
-    rating: 0,
-    ratingCount: 0,
     partnershipLevel: 'Full partner',
     yearsAsPartner: 5,
     websiteLinkText: 'Visit partner website',

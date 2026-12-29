@@ -1,5 +1,6 @@
 import React from 'react';
 import usePartnerContext from '../partner-context';
+import {captureEvent} from '~/helpers/posthog';
 import {useDataFromSlug} from '~/helpers/page-data-utils';
 import useUserContext from '~/contexts/user';
 import MultiPageForm from '~/components/multi-page-form/multi-page-form';
@@ -164,9 +165,6 @@ function CountrySelector() {
 
 function Page2() {
     const {userModel, userStatus} = useUserContext();
-    const [school, setSchool] = React.useState(
-        userModel?.accountsModel?.school_name ?? ''
-    );
 
     return (
         <div className="form-page">
@@ -177,7 +175,7 @@ function Page2() {
             <p>All fields are required</p>
             <div className="grid">
                 <RoleSelector />
-                <SchoolSelector value={school} setValue={setSchool} />
+                <SchoolSelector initialValue={userModel?.accountsModel?.school_name} />
                 <FormInput
                     label="Number of students you're teaching this year"
                     inputProps={{
@@ -217,8 +215,12 @@ function Page2() {
 }
 
 export default function InfoRequestForm() {
-    const {toggleForm} = usePartnerContext();
-    const {onSubmit, submitting, FormTarget} = useFormTarget(toggleForm);
+    const {toggleForm, partnerName} = usePartnerContext() as {toggleForm: () => void; partnerName: string};
+    const afterSubmit = React.useCallback(() => {
+        captureEvent('partner_info_requested', {'partner_name': partnerName});
+        toggleForm();
+    }, [toggleForm, partnerName]);
+    const {onSubmit, submitting, FormTarget} = useFormTarget(afterSubmit);
     const {techScoutUrl} = useSalesforceContextValue();
     const doSubmit = useDoSubmit(onSubmit);
 

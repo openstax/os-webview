@@ -1,5 +1,6 @@
 import React from 'react';
 import useUserContext from '~/contexts/user';
+import usePortalContext from '~/contexts/portal';
 import {FormattedMessage} from 'react-intl';
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome';
 import {faLock} from '@fortawesome/free-solid-svg-icons/faLock';
@@ -14,6 +15,7 @@ import useGiveDialog, { VariantValue } from '../get-this-title-files/give-before
 import {IconDefinition} from '@fortawesome/fontawesome-svg-core';
 import {TrackedMouseEvent} from '~/components/shell/router-helpers/use-link-handler';
 import {ResourceModel} from './resource-boxes';
+import {captureEvent} from '~/helpers/posthog';
 
 // ResourceModel & LinkIsSet changes link from optional to required.
 type LinkIsSet = {
@@ -82,11 +84,12 @@ const iconLookup: {[key: string]: IconDefinition} = {
 // string says nothing about the resource there.
 function useVariant(): VariantValue {
     const {search} = useLocation();
+    const keys = Array.from(new URLSearchParams(search).keys()).map((k) => k.toLowerCase());
 
-    if (search.includes('Instructor')) {
+    if (keys.includes('instructor resources')) {
         return 'Instructor resource';
     }
-    if (search.includes('Student')) {
+    if (keys.includes('student resources')) {
         return 'Student resource';
     }
     return '? resource';
@@ -118,9 +121,14 @@ function LeftButton({model, variant}: {model: ResourceModel & LinkIsSet; variant
     );
     const routeVariant = useVariant();
     const nudgeVariant = variant ?? routeVariant;
+    const {hrefInPortal} = usePortalContext();
     const ariaLabel = isDownload ? `Download ${model.heading}` : `Go to ${model.heading}`;
 
     function openDialog(event: TrackedMouseEvent) {
+        captureEvent('resource_accessed', {
+            'resource_name': model.heading,
+            'resource_category': model.resourceCategory
+        });
         // The donation nudge is for downloads only, but every resource counts as
         // a resource access — link-icon resources (Canvas cartridges, OER
         // Commons items) have to report too.
@@ -137,7 +145,7 @@ function LeftButton({model, variant}: {model: ResourceModel & LinkIsSet; variant
         <React.Fragment>
             <a
                 className='left-button'
-                href={model.link.url}
+                href={hrefInPortal(model.link.url)}
                 data-local={model.iconType === 'lock'}
                 onClick={openDialog}
                 data-track={model.heading}

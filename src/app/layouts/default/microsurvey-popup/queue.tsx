@@ -3,11 +3,9 @@ import useAdoptionMicrosurveyContent from './adoption-content';
 
 type NextItemFunction = () => void;
 export type QueuedItemType = ({
-    children,
     onDone
 }: {
-    children: React.ReactNode;
-    onDone?: NextItemFunction;
+    onDone: NextItemFunction;
 }) => React.JSX.Element;
 type UseContentHook = () => [boolean, QueuedItemType];
 

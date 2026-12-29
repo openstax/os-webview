@@ -4,7 +4,8 @@ import linkHelper from '~/helpers/link';
 import useUserContext from '~/contexts/user';
 import useAdoptions, {Adoption} from '~/models/renewals';
 import YearSelector from '~/components/year-selector/year-selector';
-import TrackingParameters from '~/components/tracking-parameters/tracking-parameters';
+import RenewalFields from '~/components/renewal-fields/renewal-fields';
+import SchoolOnFile from '~/components/school-on-file/school-on-file';
 import {WindowWithSettings} from '~/helpers/window-settings';
 // -- We'll be trying to do this for the next release.
 // import _adoptionsPromise from './salesforce-data';
@@ -60,42 +61,20 @@ function HiddenFields({
     const returnToValue = params.get('returnTo');
     const source = fromValue || 'email';
     const {selectedItems} = useBookTagsContext();
-    const json = React.useMemo(
-        () => {
-            const rewrittenBookData = selectedItems.map(({value: name}) => {
-                const match = name.match(/(.*?) *\[(.*)\]/);
-                const [title, language] = match ? match.slice(1) : [name, 'English'];
-
-                return ({
-                    name: title,
-                    students: +counts[name],
-                    language,
-                    baseYear: year
-                });
-            });
-
-            return JSON.stringify({
-                Books: rewrittenBookData
-            });
-        }, [selectedItems, counts, year]
-    );
-    const subjects = React.useMemo(
-        () => selectedItems.map((i) => i.value).join(';'),
-        [selectedItems]
-    );
+    const books = selectedItems.map(({value: name}) => ({
+        name,
+        students: Number(counts[name])
+    }));
 
     return (
         <React.Fragment>
-            <TrackingParameters source={source} />
-            <input type="hidden" name="email" value={email} />
-            <input
-                type="hidden"
-                name="renewal_date"
-                value={new Date(Date.now()).toLocaleDateString()}
+            <RenewalFields
+                email={email}
+                uuid={uuid}
+                source={source}
+                books={books}
+                year={year}
             />
-            <input type="hidden" name="accounts_uuid" value={uuid} />
-            <input type="hidden" name="adoption_json" value={json} />
-            <input type="hidden" name="subject_interest" value={subjects} />
             {returnToValue ? (
                 <input
                     type="hidden"
@@ -183,7 +162,7 @@ function BooksAndStudentCounts({
 
 function TheForm() {
     const {userStatus} = useUserContext();
-    const {firstName, lastName, email, school, uuid} = userStatus;
+    const {firstName, lastName, email, school, requestedSchool, uuid} = userStatus;
     const adoptions = useAdoptions(uuid);
     const {counts, updateCount, defaultCount} = useFormData(adoptions);
     const {allBooks, select} = useBookTagsContext();
@@ -229,7 +208,8 @@ function TheForm() {
                     name="last_name"
                     value={lastName}
                 />
-                <FixedField label="School name" name="school" value={school} />
+                <input type="hidden" name="school" value={school} />
+                <SchoolOnFile school={school} requestedSchool={requestedSchool} />
             </div>
             {adoptions ? (
                 <React.Fragment>
