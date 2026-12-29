@@ -111,6 +111,8 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   crawlers. `components/moved-page/moved-page.tsx` looks it up (`redirects/?path=`) and follows it in the
   browser. Wrap any new not-found message in it; `pages/404/404` and the blog's missing article already are.
   With no redirect, the missing article searches the blog for the words in its address and shows those posts.
+  PostHog gets `page_not_found` (`path`, `reason`) and `moved_page_redirected` (`from_path`, `to_url`). They use
+  `captureEventWhenLoaded`, because `captureEvent` drops anything sent before GTM has loaded PostHog.
 - sfapi host (`src/app/models/sfapi.ts`) follows `accountHref`: dev and qa call
   `dev.salesforce.openstax.org`; staging and production call `salesforce.openstax.org`.
 - Book details "used in N classrooms, saving students $S" numbers come from sfapi

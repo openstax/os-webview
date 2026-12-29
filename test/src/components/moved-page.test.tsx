@@ -6,6 +6,7 @@ import {PortalContextProvider} from '~/contexts/portal';
 import InPortal from '~/../../test/helpers/in-portal';
 import MemoryRouter from '~/../../test/helpers/future-memory-router';
 
+const capture = jest.fn();
 const fetchMock = jest.fn();
 const originalFetch = global.fetch;
 const originalLocation = window.location;
@@ -78,9 +79,12 @@ function renderAt(path: string) {
 describe('moved-page', () => {
     beforeEach(() => {
         fetchMock.mockReset();
+        capture.mockReset();
+        Reflect.set(window, 'posthog', {__loaded: true, capture});
         global.fetch = fetchMock;
     });
     afterEach(() => {
+        Reflect.deleteProperty(window, 'posthog');
         global.fetch = originalFetch;
         Reflect.defineProperty(window, 'location', {configurable: true, value: originalLocation});
     });
@@ -92,6 +96,9 @@ describe('moved-page', () => {
         expect(screen.queryByText('Not found')).toBeNull();
         await screen.findByText('Not found');
         expect(fetchMock.mock.calls[0][0]).toContain('/apps/cms/api/redirects/?path=%2Flanding-pages%2F');
+        await waitFor(() => expect(capture.mock.calls).toEqual([
+            ['page_not_found', {path: expect.stringMatching(/^\/landing-pages\//), reason: 'no_redirect'}]
+        ]));
     });
 
     it('replaces the old address with the new one and keeps the query and hash', async () => {
@@ -99,6 +106,9 @@ describe('moved-page', () => {
         renderAt('/old-page?utm_source=email#part');
 
         await screen.findByText('At /new-page?utm_source=email#part');
+        await waitFor(() => expect(capture.mock.calls).toEqual([
+            ['moved_page_redirected', {'from_path': '/old-page', 'to_url': '/new-page'}]
+        ]));
         screen.getByRole('button').click();
         await screen.findByText('At /start');
     });
@@ -161,6 +171,9 @@ describe('moved-page', () => {
 
         await screen.findByText('Not found');
         expect(fetchMock).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(capture.mock.calls).toEqual([
+            ['page_not_found', {path: '/old-page', reason: 'redirect_loop'}]
+        ]));
     });
 
     it('gives up when one of the app\'s own redirects is part of the loop', async () => {
@@ -169,5 +182,27 @@ describe('moved-page', () => {
 
         await screen.findByText('Not found');
         expect(fetchMock).toHaveBeenCalledTimes(5);
+    });
+
+    it('tells a failed lookup apart from a missing redirect', async () => {
+        fetchMock.mockResolvedValue({ok: false, status: 502, json: () => Promise.reject(new SyntaxError('html'))});
+        renderAt('/old-page');
+
+        await screen.findByText('Not found');
+        await waitFor(() => expect(capture).toHaveBeenCalledWith(
+            'page_not_found', {path: '/old-page', reason: 'lookup_failed'}
+        ));
+    });
+
+    it('sends the event once PostHog loads', async () => {
+        Reflect.deleteProperty(window, 'posthog');
+        answerWith({'/old-page': '/new-page'});
+        renderAt('/old-page');
+
+        await screen.findByText('At /new-page');
+        Reflect.set(window, 'posthog', {__loaded: true, capture});
+        await waitFor(() => expect(capture).toHaveBeenCalledWith(
+            'moved_page_redirected', {'from_path': '/old-page', 'to_url': '/new-page'}
+        ));
     });
 });
