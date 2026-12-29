@@ -174,6 +174,55 @@ describe('renewal-form', () => {
             ])).toEqual([['Biology', 'English', 12]]);
         });
     });
+    describe('school years', () => {
+        const now = new Date();
+        const thisYear = now.getFullYear() - (now.getMonth() < 6 ? 1 : 0);
+        const option = (year: number) =>
+            screen.getByRole<HTMLInputElement>('checkbox', {name: `${year}\u2013${year + 1}`});
+        const reported = () =>
+            JSON.parse(
+                document.querySelector<HTMLInputElement>('[name="adoption_json"]')!.value
+            ).Books.map(({name, baseYear}: Record<string, string>) => [name, baseYear]);
+
+        async function renderForm(path?: string) {
+            // @ts-expect-error missing properties
+            jest.spyOn(UUC, 'default').mockReturnValue(userContextDefault);
+            jest.spyOn(UA, 'default').mockReturnValue({
+                Books: [{name: 'Biology', students: 12}, {name: 'Precalc', students: 30}]
+            });
+            render(<Component path={path} />);
+            await screen.findAllByRole('spinbutton');
+        }
+
+        it('reports every book for each year checked', async () => {
+            await renderForm();
+            expect(reported()).toEqual([
+                ['Biology', `${thisYear}`], ['Precalc', `${thisYear}`]
+            ]);
+            await user.click(option(thisYear - 1));
+            expect(reported()).toEqual([
+                ['Biology', `${thisYear}`], ['Precalc', `${thisYear}`],
+                ['Biology', `${thisYear - 1}`], ['Precalc', `${thisYear - 1}`]
+            ]);
+        });
+        it('starts with the year in the link', async () => {
+            await renderForm(`/?year=${thisYear - 1}`);
+            expect(option(thisYear - 1).checked).toBe(true);
+            expect(option(thisYear).checked).toBe(false);
+        });
+        it('ignores a year that is not offered', async () => {
+            await renderForm('/?year=1999');
+            expect(option(thisYear).checked).toBe(true);
+            expect(reported()[0][1]).toBe(`${thisYear}`);
+        });
+        it('needs at least one year', async () => {
+            await renderForm();
+            await user.click(option(thisYear));
+            expect(option(thisYear).checkValidity()).toBe(false);
+            await user.click(option(thisYear + 1));
+            expect(option(thisYear).checkValidity()).toBe(true);
+        });
+    });
     it('handles missing adoptions', async () => {
         // @ts-expect-error missing properties
         jest.spyOn(UUC, 'default').mockReturnValue(userContextDefault);

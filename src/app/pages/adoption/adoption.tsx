@@ -18,6 +18,7 @@ import useFormTarget from '~/components/form-target/form-target';
 import TrackingParameters from '~/components/tracking-parameters/tracking-parameters';
 import useUserContext from '~/contexts/user';
 import type {UserModelType} from '~/models/usermodel';
+import YearCheckboxes, {useSelectedYears} from '~/components/year-checkboxes/year-checkboxes';
 import SchoolOnFile from '~/components/school-on-file/school-on-file';
 import useAdoptions from '~/models/renewals';
 import {useIntl} from 'react-intl';
@@ -118,60 +119,6 @@ function LoggedInContactInfo() {
     );
 }
 
-const now = new Date();
-const defaultStartYear = now.getFullYear() - 2 + Math.trunc(now.getMonth() / 6);
-const academicYears = [0, 1, 2].map((n) => defaultStartYear + n);
-
-function YearCheckboxes({
-    selectedYears,
-    toggleYear
-}: {
-    selectedYears: string[];
-    toggleYear: (year: string) => void;
-}) {
-    return (
-        <div className="year-checkboxes">
-            <span className="year-label">
-                Which school year(s) are you reporting for?
-            </span>
-            <div className="year-options">
-                {academicYears.map((startYear) => {
-                    const value = startYear.toString();
-                    const label = `${startYear}\u2013${startYear + 1}`;
-
-                    return (
-                        <label key={value} className="year-option">
-                            <input
-                                type="checkbox"
-                                checked={selectedYears.includes(value)}
-                                onChange={() => toggleYear(value)}
-                            />
-                            {label}
-                        </label>
-                    );
-                })}
-            </div>
-        </div>
-    );
-}
-
-function useSelectedYears(initialYear?: string) {
-    const defaultYear = (initialYear ?? (defaultStartYear + 1)).toString();
-    const [years, setYears] = useState<string[]>([defaultYear]);
-    const toggleYear = useCallback(
-        (year: string) =>
-            setYears((prev) =>
-                prev.includes(year)
-                    ? prev.filter((y) => y !== year)
-                    : [...prev, year]
-            ),
-        []
-    );
-
-    return [years, toggleYear] as const;
-}
-
-
 function FacultyForm({
     position,
     onPageChange
@@ -205,9 +152,9 @@ function FacultyForm({
     );
 
     const {search} = useLocation();
-    const initialYear =
-        new window.URLSearchParams(search).get('year') ?? undefined;
-    const [selectedYears, toggleYear] = useSelectedYears(initialYear);
+    const [selectedYears, toggleYear] = useSelectedYears(
+        new window.URLSearchParams(search).get('year')
+    );
 
     const validatePage = useCallback((page: number) => {
         const booksPage = isLoggedIn ? 1 : 2;

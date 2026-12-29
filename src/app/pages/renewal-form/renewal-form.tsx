@@ -3,7 +3,7 @@ import {useLocation} from 'react-router-dom';
 import linkHelper from '~/helpers/link';
 import useUserContext from '~/contexts/user';
 import useAdoptions from '~/models/renewals';
-import YearSelector from '~/components/year-selector/year-selector';
+import YearCheckboxes, {useSelectedYears} from '~/components/year-checkboxes/year-checkboxes';
 import RenewalFields from '~/components/renewal-fields/renewal-fields';
 import SchoolOnFile from '~/components/school-on-file/school-on-file';
 import {WindowWithSettings} from '~/helpers/window-settings';
@@ -40,12 +40,12 @@ function HiddenFields({
     email,
     uuid,
     counts,
-    year
+    years
 }: {
     email?: string;
     uuid?: string;
     counts: CountsType;
-    year?: string;
+    years: string[];
 }) {
     const {search} = useLocation();
     const params = new window.URLSearchParams(search);
@@ -65,7 +65,7 @@ function HiddenFields({
                 uuid={uuid}
                 source={source}
                 books={books}
-                year={year}
+                years={years}
             />
             {returnToValue ? (
                 <input
@@ -160,8 +160,9 @@ function TheForm() {
     const {allBooks, preselect} = useBookTagsContext();
     const [initialized, setInitialized] = React.useState(false);
     const {search} = useLocation();
-    const selectedYear = new window.URLSearchParams(search).get('year') ?? undefined;
-    const [copyOfYear, setCopyOfYear] = React.useState<string>();
+    const [selectedYears, toggleYear] = useSelectedYears(
+        new window.URLSearchParams(search).get('year')
+    );
     const settings = (window as WindowWithSettings).SETTINGS;
 
     // Initialize selections from adoptions
@@ -180,7 +181,7 @@ function TheForm() {
 
     return (
         <form action={settings.renewalEndpoint} method="post">
-            <HiddenFields email={email} uuid={uuid} counts={counts} year={copyOfYear} />
+            <HiddenFields email={email} uuid={uuid} counts={counts} years={selectedYears} />
             <div className="fixed-fields">
                 <FixedField
                     label="First name"
@@ -197,7 +198,7 @@ function TheForm() {
             </div>
             {adoptions ? (
                 <React.Fragment>
-                    <YearSelector selectedYear={selectedYear} onValueUpdate={setCopyOfYear} />
+                    <YearCheckboxes selectedYears={selectedYears} toggleYear={toggleYear} />
                     <BooksAndStudentCounts
                         counts={counts}
                         updateCount={updateCount}

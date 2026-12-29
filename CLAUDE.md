@@ -78,7 +78,8 @@ are accepted; any other version, a null, or a failed request is `error`. They re
 - The renewal popup (`layouts/default/microsurvey-popup/`) goes to viewers with `role:instructor` and
   `adopter:renewal_due`, and never shows on `error`. It reads books and last year's student counts from sfapi
   `adoptions/renewal-status` and posts to the same Pardot handler as `/renewal-form`, through a hidden iframe.
-  The page cannot see whether Pardot accepted the submission. `renewal-fields.tsx` holds the fields both forms send.
+  The page cannot see whether Pardot accepted the submission. `renewal-fields.tsx` holds the fields both forms send. `adoption_json` has
+  one entry per book per school year, here and on `/adoption`.
   The popup can only report English, so anyone with a book in another language gets a link to the full form.
   `/renewal-form` preselects the editions used last year: a translation's `salesforce_abbreviation` in the CMS must
   be the Salesforce book name plus the language, like `Precalc [Spanish]`, or the English edition is preselected.

@@ -6,25 +6,27 @@ export type ReportedBook = {
     students: number | null;
 };
 
-function adoptionJson(books: ReportedBook[], year?: string) {
+function adoptionJson(books: ReportedBook[], years: string[]) {
     return JSON.stringify({
-        Books: books.map(({name, students}) => {
-            const match = name.match(/(.*?) *\[(.*)\]/);
-            const [title, language] = match ? match.slice(1) : [name, 'English'];
+        Books: years.flatMap((year) =>
+            books.map(({name, students}) => {
+                const match = name.match(/(.*?) *\[(.*)\]/);
+                const [title, language] = match ? match.slice(1) : [name, 'English'];
 
-            return {name: title, students, language, baseYear: year};
-        })
+                return {name: title, students, language, baseYear: year};
+            })
+        )
     });
 }
 
 // The hidden inputs the renewal form handler expects, whichever form posts to it
-export default function RenewalFields({email, uuid, source, trackingUrl, books, year}: {
+export default function RenewalFields({email, uuid, source, trackingUrl, books, years}: {
     email?: string;
     uuid?: string;
     source: string;
     trackingUrl?: string;
     books: ReportedBook[];
-    year?: string;
+    years: string[];
 }) {
     return (
         <React.Fragment>
@@ -39,7 +41,7 @@ export default function RenewalFields({email, uuid, source, trackingUrl, books, 
             <input
                 type="hidden"
                 name="adoption_json"
-                value={adoptionJson(books, year)}
+                value={adoptionJson(books, years)}
             />
             <input
                 type="hidden"

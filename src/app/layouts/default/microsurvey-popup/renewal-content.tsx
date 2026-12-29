@@ -87,7 +87,7 @@ function RenewalForm({offer, submitting, onSubmit}: {
                     name,
                     students: counts[name]
                 }))}
-                year={baseYear.toString()}
+                years={[baseYear.toString()]}
             />
             <input type="hidden" name="first_name" value={userStatus.firstName} />
             <input type="hidden" name="last_name" value={userStatus.lastName} />
