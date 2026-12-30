@@ -26,7 +26,11 @@ jest.mock('react-router-dom', () => ({
 }));
 jest.mock('~/contexts/portal', () => ({
     __esModule: true,
-    default: () => ({linkPrefix: mockLinkPrefix})
+    default: () => ({
+        hrefInPortal: (href: string) => mockLinkPrefix && !href.startsWith(`${mockLinkPrefix}/`)
+            ? `${mockLinkPrefix}${href}`
+            : href
+    })
 }));
 jest.mock('~/contexts/language', () => ({
     __esModule: true,
@@ -153,6 +157,12 @@ describe('after-form-submit', () => {
             mockLinkPrefix = '/portal';
             mockPageData.mockReturnValue({adoptionNext: routing, interestNext: {default: '/interested', rules: []}});
             expect(await destination()).toBe('/portal/interested');
+        });
+
+        it('does not repeat the prefix of a page already in the portal', async () => {
+            mockLinkPrefix = '/portal';
+            mockPageData.mockReturnValue({adoptionNext: {default: '/portal/thanks', rules: []}});
+            expect(await destination()).toBe('/portal/thanks');
         });
 
         it.each([

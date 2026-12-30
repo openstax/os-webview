@@ -7,6 +7,7 @@ import MemoryRouter from '~/../../test/helpers/future-memory-router';
 import {MainClassContextProvider} from '~/contexts/main-class';
 import {SharedDataContextProvider} from '~/contexts/shared-data';
 import {LanguageContextProvider} from '~/contexts/language';
+import {PortalContextProvider} from '~/contexts/portal';
 import * as CI from '~/components/contact-info/contact-info';
 import * as DH from '~/helpers/use-document-head';
 import * as PostHog from '~/helpers/posthog';
@@ -24,19 +25,21 @@ function Path() {
 function Component() {
     return (
         <LanguageContextProvider>
-            <SharedDataContextProvider>
-                <MemoryRouter
-                    initialEntries={[
-                        '/details/books/college-algebra',
-                        '/adoption'
-                    ]}
-                >
-                    <MainClassContextProvider>
-                        <InterestPage />
-                        <Path />
-                    </MainClassContextProvider>
-                </MemoryRouter>
-            </SharedDataContextProvider>
+            <PortalContextProvider>
+                <SharedDataContextProvider>
+                    <MemoryRouter
+                        initialEntries={[
+                            '/details/books/college-algebra',
+                            '/adoption'
+                        ]}
+                    >
+                        <MainClassContextProvider>
+                            <InterestPage />
+                            <Path />
+                        </MainClassContextProvider>
+                    </MemoryRouter>
+                </SharedDataContextProvider>
+            </PortalContextProvider>
         </LanguageContextProvider>
     );
 }

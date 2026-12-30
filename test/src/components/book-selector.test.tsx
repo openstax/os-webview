@@ -10,6 +10,7 @@ import MemoryRouter from '~/../../test/helpers/future-memory-router';
 import {describe, it, expect} from '@jest/globals';
 import * as PostHog from '~/helpers/posthog';
 import {LanguageContextProvider} from '~/contexts/language';
+import {PortalContextProvider} from '~/contexts/portal';
 
 // Mock book data with Spanish subjects
 // Note: This data is also defined inside the jest.mock factory below due to hoisting
@@ -236,9 +237,11 @@ function BookSelectorPage({...otherProps}) {
 function Component({route = '/selector', ...otherProps}) {
     return (
         <LanguageContextProvider>
-            <MemoryRouter initialEntries={[route]}>
-                <BookSelectorPage {...otherProps} />
-            </MemoryRouter>
+            <PortalContextProvider>
+                <MemoryRouter initialEntries={[route]}>
+                    <BookSelectorPage {...otherProps} />
+                </MemoryRouter>
+            </PortalContextProvider>
         </LanguageContextProvider>
     );
 }

@@ -28,6 +28,16 @@ function submittedBooks(state: unknown, language: string) {
 
 const PERSONAL_TAGS = ['first_name', 'last_name', 'school'] as const;
 
+const NOT_SUBMITTED: SubmittedContact = {};
+
+// Only the page a form leads to may use what was typed into it. Later pages go
+// by the account.
+function submittedContact(state: unknown) {
+    return (state as {confirmation?: unknown} | null)?.confirmation === true
+        ? getSubmittedContact()
+        : NOT_SUBMITTED;
+}
+
 function needsUser(tags: Set<string>, submitted: SubmittedContact) {
     return PERSONAL_TAGS.some((tag) => tags.has(tag) && !submitted[tag]);
 }
@@ -66,7 +76,7 @@ export default function useMergedBody<T>(body: T): T | null {
     const {language} = useLanguageContext();
     const {state} = useLocation();
     const tags = React.useMemo(() => tagsIn(body), [body]);
-    const submitted = getSubmittedContact();
+    const submitted = submittedContact(state);
     const waiting = !userLoaded && needsUser(tags, submitted);
     const tooLong = useWaitedTooLong(waiting);
     const hold = waiting && !tooLong;

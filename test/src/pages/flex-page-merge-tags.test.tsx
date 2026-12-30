@@ -111,8 +111,14 @@ describe('flex page merge tags', () => {
     it('prefers what was just submitted, then the account, then the fallback', () => {
         mockUser = loaded({firstName: 'Ada', school: 'Rice'});
         submit({first_name: '  Grace ', school: '   '});
-        render(page([text('{{first_name}} {{school}} {{last_name|friend}}')]));
+        render(page([text('{{first_name}} {{school}} {{last_name|friend}}')], {confirmation: true}));
         expect(content()).toBe('Grace Rice friend');
+    });
+
+    it('goes by the account on pages the form did not lead to', () => {
+        submit({first_name: 'Grace', school: 'Rice'});
+        render(page([text('{{first_name}} {{school}}')]));
+        expect(content()).toBe('Ada Texas A&M');
     });
 
     it('shows the fallback for a visitor with no account details', () => {
@@ -145,7 +151,7 @@ describe('flex page merge tags', () => {
     it('does not wait when the submitted values cover the page', () => {
         mockUser = loading;
         submit({first_name: 'Grace'});
-        render(page([text('Hi {{first_name}}, {{books|books}}')]));
+        render(page([text('Hi {{first_name}}, {{books|books}}')], {confirmation: true}));
         expect(content()).toBe('Hi Grace, books');
     });
 

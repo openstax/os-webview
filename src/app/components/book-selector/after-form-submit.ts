@@ -59,7 +59,7 @@ export function useAfterSubmit(
     conditionsRef: React.MutableRefObject<string[]>
 ) {
     const navigate = useNavigate();
-    const {linkPrefix} = usePortalContext();
+    const {hrefInPortal} = usePortalContext();
     const preselectedTitle = useFirstSearchArgument();
     const destinationFor = useFormDestination(form);
 
@@ -67,10 +67,10 @@ export function useAfterSubmit(
         () =>
             afterFormSubmit(
                 navigate,
-                `${linkPrefix}${destinationFor(conditionsRef.current)}`,
+                hrefInPortal(destinationFor(conditionsRef.current)),
                 preselectedTitle,
                 {selectedBooks: selectedBooksRef.current, conditions: conditionsRef.current}
             ),
-        [navigate, linkPrefix, destinationFor, selectedBooksRef, conditionsRef, preselectedTitle]
+        [navigate, hrefInPortal, destinationFor, selectedBooksRef, conditionsRef, preselectedTitle]
     );
 }
