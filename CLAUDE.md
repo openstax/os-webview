@@ -214,9 +214,12 @@ DOM to stop changing (20 seconds at most).
 
   | slug | answer |
   |---|---|
-  | `level:higher_ed` | position `Higher Education`; else school type college, technical or community college, career school |
-  | `level:k12` | position `K12` or `Home School Teacher`; else school type high school, K-12 or home school |
+  | `level:higher_ed` | role `level` `higher_ed`; else position `Higher Education`; else school type college, technical or community college, career school |
+  | `level:k12` | role `level` `k12`; else position `K12` or `Home School Teacher`; else school type high school, K-12 or home school |
   | `book:assignable` | a selected book is flagged `assignable_book` in the CMS |
+- Roles come from `snippets/roles` as `{id, display_name, salesforce_name, level}`. Several can share a
+  `salesforce_name` (Salesforce's Position picklist is restricted), so `RoleDropdown` identifies the pick by
+  `display_name`, which must be unique, and hands back the whole role. Forms still post `salesforce_name`.
 - `useAudienceConditions` returns `undefined` while personalization is `loading`, not an early
   `['role:anonymous']`. That keeps gating additive: unconditioned blocks always render, and a
   conditioned block only appears once the viewer's audience is actually known — emitting
@@ -361,6 +364,10 @@ Main routes in `router.tsx`:
   `book_engagement_clicked` and `donate_clicked` are PostHog conversion goals. Don't capture the same
   clicks again from code under another name. `resource_accessed` is not a duplicate: it covers every
   resource item, which neither GTM event does.
+
+  `adoption_form_submitted` and `interest_form_submitted` carry `book_count`, `level` (`higher_ed`, `k12`
+  or `unknown`), `assignable_book`, `role` (the position sent) and `signed_in`, to size the audiences that
+  routing and `rendering_condition` can target (`submissionProperties`). Keep names, schools and book titles out.
 
   The CMS sends `errata_submitted` and `thankyou_note_submitted` itself when it saves the row. Don't
   capture them here. The CMS API strips cookies and headers, so both forms post `posthog_distinct_id`,

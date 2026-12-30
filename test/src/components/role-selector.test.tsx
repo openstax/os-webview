@@ -1,7 +1,7 @@
 import React from 'react';
 import {render, screen} from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
-import RoleSelector from '~/components/role-selector/role-selector';
+import RoleSelector, {RoleDropdown} from '~/components/role-selector/role-selector';
 import MR from '~/../../test/helpers/future-memory-router';
 import {LanguageContextProvider} from '~/contexts/language';
 
@@ -11,7 +11,7 @@ function Component() {
     return (
         <LanguageContextProvider>
             <MR>
-                <RoleSelector value="Student" setValue={jest.fn()}>
+                <RoleSelector value={{displayName: 'Student', salesforceName: 'Student'}} setValue={jest.fn()}>
                     <h1>Student stuff</h1>
                     <h1>Instructor stuff</h1>
                 </RoleSelector>
@@ -62,5 +62,30 @@ describe('role-selector', () => {
         // fireEvent.mouseEnter(options[1]);
         await user.click(options[1]);
         expect(options[1].getAttribute('aria-selected')).toBe('true');
+    });
+});
+
+describe('role dropdown with a shared Salesforce name', () => {
+    const roles = [
+        {displayName: 'Higher Education Instructor', salesforceName: 'Instructor', level: 'higher_ed'},
+        {displayName: 'K12 Teacher', salesforceName: 'Instructor', level: 'k12'}
+    ];
+
+    it('tells the roles apart and posts the Salesforce name', async () => {
+        const setValue = jest.fn();
+
+        render(
+            <LanguageContextProvider>
+                <RoleDropdown options={roles} setValue={setValue} name="role" />
+            </LanguageContextProvider>
+        );
+
+        for (const role of [roles[1], roles[0], roles[1]]) {
+            await user.click(screen.getByRole('combobox'));
+            await user.click(screen.getByRole('option', {name: role.displayName, hidden: true}));
+            expect(setValue).toHaveBeenLastCalledWith(role);
+            expect(document.querySelector('.selected-item')?.textContent).toBe(role.displayName);
+            expect(document.querySelector<HTMLSelectElement>('select[name="role"]')?.value).toBe('Instructor');
+        }
     });
 });

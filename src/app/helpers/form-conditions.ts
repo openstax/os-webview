@@ -12,6 +12,12 @@ const levelByPosition = new Map([
     ['Higher Education', HIGHER_ED]
 ]);
 
+// The CMS role's `level`
+const levelByRole = new Map([
+    ['k12', K12],
+    ['higher_ed', HIGHER_ED]
+]);
+
 // The school field's values, then the ones Accounts uses
 const levelBySchoolType = new Map([
     ['High School', K12],
@@ -26,14 +32,25 @@ const levelBySchoolType = new Map([
     ['college', HIGHER_ED]
 ]);
 
-export function formConditions(form: HTMLFormElement, books: SalesforceBook[]) {
+export function formConditions(form: HTMLFormElement, books: SalesforceBook[], roleLevel = '') {
     const data = new FormData(form);
     // Many roles are generic ("Instructor"), so the school decides for those
-    const level = levelByPosition.get(data.get('position') as string) ??
+    const level = levelByRole.get(roleLevel) ??
+        levelByPosition.get(data.get('position') as string) ??
         levelBySchoolType.get(data.get('school_type') as string);
     const assignable = books.some((book) => book.assignable) ? ASSIGNABLE : undefined;
 
     return [level, assignable].filter((slug): slug is string => Boolean(slug));
+}
+
+// The same answers, as analytics event properties. Nothing personal belongs here.
+export function submissionProperties(conditions: string[], role: string, signedIn: boolean) {
+    return {
+        level: ['k12', 'higher_ed'].find((level) => conditions.includes(`level:${level}`)) ?? 'unknown',
+        'assignable_book': conditions.includes(ASSIGNABLE),
+        role,
+        'signed_in': signedIn
+    };
 }
 
 // Router state is writable by anyone with a console, so it may only claim form slugs

@@ -10,11 +10,11 @@ export type SelectItem = {
 function useContextValue({
     onValueUpdate
 }: {
-    onValueUpdate?: (v: string) => void;
+    onValueUpdate?: (v: string, item: SelectItem) => void;
 }) {
     const [item, setItem] = useState<SelectItem>();
 
-    useEffect(() => item && onValueUpdate?.(item.value), [item, onValueUpdate]);
+    useEffect(() => item && onValueUpdate?.(item.value, item), [item, onValueUpdate]);
 
     return {
         select: setItem,

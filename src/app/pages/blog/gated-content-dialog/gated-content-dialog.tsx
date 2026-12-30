@@ -172,6 +172,10 @@ function RoleSelector({
         [roleData]
     );
     const message = value ? '' : 'Please select one';
+    const onSelect = React.useCallback(
+        (role: Option) => setValue(role.salesforceName),
+        [setValue]
+    );
 
     return (
         <div className="form-input">
@@ -179,7 +183,7 @@ function RoleSelector({
                 <label className="field-label">Your role</label>
                 <RoleDropdown
                     options={roleOptions as Option[]}
-                    setValue={setValue}
+                    setValue={onSelect}
                     name="role"
                 />
                 <div className="invalid-message">{message}</div>
