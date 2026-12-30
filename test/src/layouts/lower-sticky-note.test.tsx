@@ -7,6 +7,7 @@ import LowerStickyNote from '~/layouts/default/lower-sticky-note/lower-sticky-no
 import userEvent from '@testing-library/user-event';
 import bannerData from '~/../../test/src/data/sticky-data';
 import Cookies from 'js-cookie';
+import * as AC from '~/helpers/use-audience-conditions';
 
 jest.mock('@openstax/experiments', () => ({
     enroll: jest.fn(({variants}) => variants[0])
@@ -27,6 +28,7 @@ describe('lower-sticky-note', () => {
 
     afterEach(() => {
         Cookies.remove('lower-sticky-note-closed');
+        Cookies.remove('lower-sticky-note-closed-7');
         jest.restoreAllMocks();
     });
 
@@ -45,6 +47,44 @@ describe('lower-sticky-note', () => {
         jest.spyOn(S, 'useBannerData').mockReturnValue(bannerData);
         render(<MemoryRouter initialEntries={['/']}><LowerStickyNote /></MemoryRouter>);
         expect(screen.queryByTestId('lsn')).toBeNull();
+    });
+
+    describe('with a donation banner and a renewal banner for the visitor', () => {
+        const show = () => {
+            const [donation] = bannerData.bannerConfigs;
+
+            jest.spyOn(S, 'useBannerData').mockReturnValue({
+                ...bannerData,
+                bannerConfigs: [
+                    {...donation, name: 'Donate'},
+                    {...donation, id: 7, name: 'Renew', purpose: 'adoption', audience: 'role:anonymous'}
+                ]
+            });
+            return render(<MemoryRouter initialEntries={['/']}><LowerStickyNote /></MemoryRouter>);
+        };
+
+        beforeEach(() => {
+            jest.spyOn(AC, 'default').mockReturnValue(['role:anonymous']);
+        });
+
+        it('still shows the renewal one after donation banners were closed', () => {
+            Cookies.set('lower-sticky-note-closed', 'true');
+            show();
+            screen.getByText('Renew');
+        });
+
+        it('goes back to the donation one on the next load once the renewal one is closed', async () => {
+            const {unmount} = show();
+
+            screen.getByText('Renew');
+            await user.click(screen.getByRole('button', {name: 'dismiss'}));
+            expect(screen.queryByTestId('lsn')).toBeNull();
+            expect(Cookies.get('lower-sticky-note-closed')).toBeUndefined();
+
+            unmount();
+            show();
+            screen.getByText('Donate');
+        });
     });
 
     it('renders nothing in emergency mode', () => {

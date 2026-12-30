@@ -69,6 +69,16 @@ describe('lsn-content', () => {
         expect(container.querySelector('[data-banner-variant="Variant B"]')).not.toBeNull();
     });
 
+    it.each([
+        [undefined, 'donate', 'Donation campaign announcement'],
+        ['donate', 'donate', 'Donation campaign announcement'],
+        ['adoption', 'adoption', 'Book adoption announcement'],
+        ['announcement', 'announcement', 'Announcement']
+    ] as const)('labels a banner with purpose %s', (purpose, nudge, name) => {
+        render(<LsnContent bannerInfo={makeBanner({purpose})} PutAway={PutAway} />);
+        expect(screen.getByRole('complementary', {name})).toHaveAttribute('data-analytics-nudge', nudge);
+    });
+
     it('renders the PutAway dismiss control', () => {
         render(<LsnContent bannerInfo={makeBanner()} PutAway={PutAway} />);
         screen.getByRole('button', {name: 'dismiss'});

@@ -20,6 +20,7 @@ export type BannerInfo = {
     context_filter: string;
     url_pattern: string | null;
     audience?: string;
+    purpose?: 'donate' | 'adoption' | 'announcement';
 };
 
 type EmergencyDataRaw = {
