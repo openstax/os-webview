@@ -32,6 +32,11 @@ const levelBySchoolType = new Map([
     ['college', HIGHER_ED]
 ]);
 
+// A CMS role's `level` for a school type, when the school settles it
+export function levelForSchoolType(schoolType: string | undefined) {
+    return levelBySchoolType.get(schoolType ?? '')?.replace('level:', '');
+}
+
 export function formConditions(form: HTMLFormElement, books: SalesforceBook[], roleLevel = '') {
     const data = new FormData(form);
     // Many roles are generic ("Instructor"), so the school decides for those

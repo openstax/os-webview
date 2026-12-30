@@ -2,6 +2,7 @@ import React from 'react';
 import usePartnerContext from '../partner-context';
 import {captureEvent} from '~/helpers/posthog';
 import {useDataFromSlug} from '~/helpers/page-data-utils';
+import roleOption, {RoleSnippet} from './role-option';
 import useUserContext from '~/contexts/user';
 import MultiPageForm from '~/components/multi-page-form/multi-page-form';
 import BookTagsMultiselect, {
@@ -108,33 +109,17 @@ function Page1() {
     );
 }
 
-type RoleSnippet = {
-    id: number;
-    display_name: string;
-    salesforce_name: string;
-};
-
 function RoleSelector() {
     const roles = useDataFromSlug<RoleSnippet[]>('snippets/roles');
-    const options = React.useMemo(
-        () =>
-            roles?.map((r) => ({
-                label: r.display_name,
-                value: r.salesforce_name
-            })),
-        [roles]
-    );
     const {userModel} = useUserContext();
     const optionsWithSelection = React.useMemo(() => {
-        if (!options || !userModel) {
-            return options;
-        }
-        return options.map((opt) =>
-            opt.label.toLowerCase() === userModel?.self_reported_role
-                ? {...opt, selected: true}
-                : opt
-        );
-    }, [options, userModel]);
+        const account = {
+            role: userModel?.self_reported_role,
+            schoolType: userModel?.accountsModel?.school_type
+        };
+
+        return roles?.map((role) => roleOption(role, account));
+    }, [roles, userModel]);
 
     if (!optionsWithSelection) {
         return null;
