@@ -7,6 +7,7 @@ import MultiPageForm from '~/components/multi-page-form/multi-page-form';
 import ContactInfo from '~/components/contact-info/contact-info';
 import {useAfterSubmit} from '~/components/book-selector/after-form-submit';
 import {captureEvent} from '~/helpers/posthog';
+import {rememberSubmittedContact} from '~/models/submitted-contact';
 import BookSelector, {
     useSelectedBooks
 } from '~/components/book-selector/book-selector';
@@ -133,7 +134,7 @@ function FacultyForm({
     role: string;
 }) {
     const selectedBooksRef = useRef<SalesforceBook[]>([]);
-    const goToPartners = useAfterSubmit(selectedBooksRef);
+    const goToPartners = useAfterSubmit(selectedBooksRef, 'interest');
     const afterSubmit = React.useCallback(() => {
         captureEvent('interest_form_submitted', {'book_count': selectedBooksRef.current.length});
         goToPartners();
@@ -149,6 +150,7 @@ function FacultyForm({
 
     const doSubmit = React.useCallback(
         (form: HTMLFormElement) => {
+            rememberSubmittedContact(form);
             form.submit();
             onSubmit();
         },

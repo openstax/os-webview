@@ -3,12 +3,9 @@ import RawHTML from '~/components/jsx-helpers/raw-html';
 import LoaderPage from '~/components/jsx-helpers/loader-page';
 import useLanguageContext from '~/contexts/language';
 import useUserContext from '~/contexts/user';
+import {interpolateHtml, interpolateText, lookupIn} from '~/helpers/merge-tags';
 
 import './form-header.scss';
-
-function interpolateTags(template: string, replacements: Record<string, string>) {
-    return template.replace(/\{\{(\w+)\}\}/g, (_, key) => replacements[key] ?? '');
-}
 
 type UserStatus = ReturnType<typeof useUserContext>['userStatus'];
 
@@ -45,23 +42,22 @@ function FormHeader({
     const {userStatus, isLoggedIn} = useUserContext();
     const heading = pickField(data, prefix, 'IntroHeading', isLoggedIn);
     const description = pickField(data, prefix, 'IntroDescription', isLoggedIn);
-    const replacements = React.useMemo(() => buildReplacements(userStatus), [userStatus]);
+    const lookup = React.useMemo(() => lookupIn(buildReplacements(userStatus)), [userStatus]);
 
     return (
         <div className="form-header">
             <div className="text-content subhead">
-                <h1>{interpolateTags(heading, replacements)}</h1>
-                <RawHTML Tag="span" html={interpolateTags(description, replacements)} />
+                <h1>{interpolateText(heading, lookup)}</h1>
+                <RawHTML Tag="span" html={interpolateHtml(description, lookup)} />
             </div>
         </div>
     );
 }
 
-const slugBase = 'pages/form-headings';
+export const formHeadingsSlug = (language: string) => `pages/form-headings?locale=${language}`;
 
 export default function FormHeaderLoader({prefix}: {prefix: string}) {
     const {language} = useLanguageContext();
-    const slug = `${slugBase}?locale=${language}`;
 
-    return <LoaderPage slug={slug} Child={FormHeader} props={{prefix}} />;
+    return <LoaderPage slug={formHeadingsSlug(language)} Child={FormHeader} props={{prefix}} />;
 }

@@ -216,7 +216,7 @@ const props = {
 function BookSelectorPage({...otherProps}) {
     const [selectedBooks, toggleBook] = useSelectedBooks();
     const selectedBooksRef = React.useRef(selectedBooks);
-    const afterSubmit = useAfterSubmit(selectedBooksRef);
+    const afterSubmit = useAfterSubmit(selectedBooksRef, 'adoption');
 
     selectedBooksRef.current = selectedBooks;
     if (selectedBooks.length > 0) {

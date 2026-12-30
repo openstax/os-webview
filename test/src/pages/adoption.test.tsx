@@ -12,6 +12,7 @@ import * as PostHog from '~/helpers/posthog';
 import * as CI from '~/components/contact-info/contact-info';
 import * as Renewals from '~/models/renewals';
 import userModel from '~/../../test/src/data/userModel';
+import {getSubmittedContact, forgetSubmittedContact} from '~/models/submitted-contact';
 
 jest.mock('~/helpers/use-document-head', () => ({
     __esModule: true,
@@ -179,7 +180,9 @@ describe('adoption-form logged-in flow', () => {
         );
 
         console.error = jest.fn();
+        forgetSubmittedContact();
         await user.click(screen.getByRole('button', {name: 'Submit'}));
+        expect(getSubmittedContact()).toMatchObject({first_name: 'Roy', last_name: 'Johnson'});
         expect(console.error).toHaveBeenCalledWith(
             expect.stringContaining(
                 'Not implemented: HTMLFormElement.prototype.submit'

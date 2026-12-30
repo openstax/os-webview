@@ -220,6 +220,27 @@ DOM to stop changing (20 seconds at most).
   comma-separated string, which is what the CMS's `rendering_condition` field emits and what the
   renderer's own hero, section and CTA checks require.
 
+### Form destinations and merge tags
+- After the adoption or interest form, `useFormDestination` picks the next page from
+  `adoption_next` / `interest_next` on `pages/form-headings?locale=<language>`:
+  `{default, rules: [{conditions, url}]}`. The first rule with any condition (comma-separated, same slugs
+  as `rendering_condition`) active for the visitor wins, then `default`, then `/partners`. Only paths
+  starting with a single `/` are used. The hook loads the data itself because `InterestForm` also renders
+  on K12 pages without `FormHeader`, so `/adoption` and `/interest` request it twice.
+- Flex page text can use `{{first_name}}`, `{{last_name}}`, `{{school}}` and `{{books}}`, with an optional
+  fallback: `{{first_name|there}}`. A tag with no value and no fallback renders as nothing. Names and school
+  come from what the visitor just submitted (`models/submitted-contact.ts`), then their account. `books`
+  comes from the router state's `book` list. FormHeader uses the same helper with account values only.
+- Submitted names and school live in module memory only, so a reload drops them. Don't move them to router
+  state (`window.history.state` is global and persists), storage or analytics.
+- `pages/flex-page/merge-body.ts` walks blocks by their renderer `fields` types: `rich-text`, `text` and
+  the table's empty message. Link targets, `id` fields and `html` blocks are never touched. A new block
+  whose fields don't describe what it renders needs an entry in `overrides` there.
+- Fill markup with `interpolateHtml`, which writes into parsed text nodes. Never string-replace a value
+  into HTML.
+- A body whose tags need the account shows the loading placeholder until the user model loads, for at most
+  5 seconds.
+
 ### Patched dependencies
 - `patches/` holds `patch-package` diffs, reapplied by the `postinstall` script on every install.
 - `react-aria-carousel@0.2.0` is patched because its MutationObserver calls `hasAttribute` on

@@ -4,6 +4,7 @@ import fetchBooks from '~/models/books';
 import {filterLiveBooks, SalesforceBook} from '~/helpers/books';
 import {useNavigate, NavigateFunction, useLocation} from 'react-router-dom';
 import usePortalContext from '~/contexts/portal';
+import {useFormDestination, FormName} from './use-form-destination';
 
 // The book list only supplies the "back to" slug, so a failed lookup
 // must not keep the user on the form they just submitted.
@@ -26,7 +27,7 @@ async function backToSlug(preselectedTitle: string) {
 
 function afterFormSubmit(
     navigate: NavigateFunction,
-    linkPrefix: string,
+    destination: string,
     preselectedTitle: string,
     selectedBooks: SalesforceBook[]
 ) {
@@ -34,7 +35,7 @@ function afterFormSubmit(
         /* Send to Tech Scout with books pre-selected -- Language removed */
         const scoutBooks = selectedBooks.map((sfBook) => sfBook.value.replace(/ *\[.*/, ''));
 
-        navigate(`${linkPrefix}/partners`, {
+        navigate(destination, {
             state: {
                 confirmation: true,
                 book: scoutBooks,
@@ -50,19 +51,23 @@ export function useFirstSearchArgument() {
     return decodeURIComponent(search.substring(1).replace(/&.*/, ''));
 }
 
-export function useAfterSubmit(selectedBooksRef: React.MutableRefObject<SalesforceBook[]>) {
+export function useAfterSubmit(
+    selectedBooksRef: React.MutableRefObject<SalesforceBook[]>,
+    form: FormName
+) {
     const navigate = useNavigate();
     const {linkPrefix} = usePortalContext();
     const preselectedTitle = useFirstSearchArgument();
+    const destination = `${linkPrefix}${useFormDestination(form)}`;
 
     return React.useCallback(
         () =>
             afterFormSubmit(
                 navigate,
-                linkPrefix,
+                destination,
                 preselectedTitle,
                 selectedBooksRef.current
             ),
-        [navigate, linkPrefix, selectedBooksRef, preselectedTitle]
+        [navigate, destination, selectedBooksRef, preselectedTitle]
     );
 }

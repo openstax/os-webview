@@ -10,6 +10,7 @@ import {LanguageContextProvider} from '~/contexts/language';
 import * as CI from '~/components/contact-info/contact-info';
 import * as DH from '~/helpers/use-document-head';
 import * as PostHog from '~/helpers/posthog';
+import {getSubmittedContact, forgetSubmittedContact} from '~/models/submitted-contact';
 
 jest.spyOn(CI, 'default').mockReturnValue(<h1>Contact info</h1>);
 jest.spyOn(DH, 'default').mockReturnValue();
@@ -77,8 +78,10 @@ describe('interest form', () => {
 
         await user.click(screen.getByRole('checkbox', {name: 'Web search'}));
         await user.click(screen.getByRole('checkbox', {name: 'Email'}));
+        forgetSubmittedContact();
         await user.click(screen.getByRole('button', {name: 'Submit'}));
         expect(submit).toHaveBeenCalled();
+        expect(getSubmittedContact()).toHaveProperty('first_name');
         submit.mockRestore();
 
         // The hidden iframe loading is what tells the form the submission went through

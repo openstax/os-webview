@@ -109,4 +109,20 @@ describe('FormHeader', () => {
 
         expect(heading?.textContent).toBe('');
     });
+
+    it('uses the fallback after the pipe and keeps values out of the markup', () => {
+        jest.spyOn(UM, 'useUserModel').mockReturnValue({
+            ...userModel,
+            accountsModel: {...userModel.accountsModel, school_name: '<img src=x onerror="alert(1)">'}
+        } as unknown as UM.UserModelType);
+        (usePageData as jest.Mock).mockReturnValue({
+            ...baseData,
+            adoption_logged_in_intro_heading: 'Hi {{nickname|there}}',
+            adoption_logged_in_intro_description: '<p>From {{school}}</p>'
+        });
+        render(<Component />);
+        expect(screen.getByText('Hi there')).toBeTruthy();
+        expect(screen.getByText('From <img src=x onerror="alert(1)">')).toBeTruthy();
+        expect(document.querySelector('.form-header img')).toBeNull();
+    });
 });
