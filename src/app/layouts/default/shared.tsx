@@ -2,6 +2,8 @@ import React, {useState} from 'react';
 import {useLocation} from 'react-router-dom';
 import {enroll} from '@openstax/experiments';
 import cmsFetch from '~/helpers/cms-fetch';
+import useAudienceConditions from '~/helpers/use-audience-conditions';
+import usePersonalization from '~/contexts/personalization';
 import {useDataFromPromise} from '~/helpers/page-data-utils';
 import PutAway from '~/components/put-away/put-away';
 import './shared.scss';
@@ -18,6 +20,8 @@ export type BannerInfo = {
     end_date: string | null;
     context_filter: string;
     url_pattern: string | null;
+    audience?: string;
+    purpose?: 'donate' | 'adoption' | 'announcement';
 };
 
 type EmergencyDataRaw = {
@@ -108,18 +112,47 @@ function bannerMatchesPath(banner: BannerInfo, pathname: string): boolean {
     return contextMatchers[banner.context_filter]?.(pathname) ?? false;
 }
 
+// A banner aimed at the visitor beats the ones for everyone. While the audience is
+// loading, a page with any aimed banner shows none, so that one never replaces another.
+function bannersForAudience(banners: BannerInfo[], active: string[] | undefined) {
+    const aimed = banners.filter(({audience}) => audience);
+
+    if (aimed.length === 0) {
+        return banners;
+    }
+    if (!active) {
+        return [];
+    }
+    const matching = aimed.filter(({audience}) => active.includes(audience as string));
+
+    return matching.length > 0 ? matching : banners.filter(({audience}) => !audience);
+}
+
+// Segments kept from an earlier page can change when the fresh response arrives, which
+// would swap the banner. Only a response has `generated_at`.
+function useSettledAudience() {
+    const {status, data} = usePersonalization();
+    const active = useAudienceConditions();
+
+    return status === 'ready' && !data?.generated_at ? undefined : active;
+}
+
 export function useFilteredBanners(
     bannerConfigs: BannerInfo[] | null | undefined
 ): BannerInfo[] {
     const {pathname} = useLocation();
+    const active = useSettledAudience();
 
     return React.useMemo(() => {
         if (!bannerConfigs?.length) {
             return [];
         }
 
-        return bannerConfigs.filter((banner) => bannerMatchesPath(banner, pathname));
-    }, [bannerConfigs, pathname]);
+        return bannersForAudience(
+            bannerConfigs.filter((banner) => bannerMatchesPath(banner, pathname)),
+            active
+        );
+    }, [bannerConfigs, pathname, active]);
 }
 
 export function useSelectedBanner(

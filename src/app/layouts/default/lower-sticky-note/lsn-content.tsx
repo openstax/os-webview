@@ -51,11 +51,18 @@ function NoteWithoutImage({bannerInfo}: {bannerInfo: BannerInfo}) {
     );
 }
 
+const ariaLabels = {
+    donate: 'Donation campaign announcement',
+    adoption: 'Book adoption announcement',
+    announcement: 'Announcement'
+};
+
 export default function LowerStickyNote({bannerInfo, PutAway}: {
     bannerInfo: BannerInfo;
     PutAway: () => React.JSX.Element;
 }) {
     const hasImage = Boolean(bannerInfo.banner_thumbnail);
+    const purpose = bannerInfo.purpose ?? 'donate';
 
     return (
         <div
@@ -66,11 +73,11 @@ export default function LowerStickyNote({bannerInfo, PutAway}: {
                 )
             }
             data-analytics-view
-            data-analytics-nudge="donate"
+            data-analytics-nudge={purpose}
             data-nudge-placement="banner"
             data-banner-variant={bannerInfo.name}
             role="complementary"
-            aria-label="Donation campaign announcement"
+            aria-label={ariaLabels[purpose]}
             aria-live="polite"
             aria-atomic="true"
         >

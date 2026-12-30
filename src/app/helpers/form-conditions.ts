@@ -58,6 +58,15 @@ export function submissionProperties(conditions: string[], role: string, signedI
     };
 }
 
+// sfapi also reports a level, from the school on file. An answer on the form is more
+// specific, so it replaces that one.
+export function withAnswers(audience: string[] | undefined, answered: string[]) {
+    const isLevel = (slug: string) => slug.startsWith('level:');
+    const known = answered.some(isLevel) ? audience?.filter((slug) => !isLevel(slug)) : audience;
+
+    return [...(known ?? []), ...answered];
+}
+
 // Router state is writable by anyone with a console, so it may only claim form slugs
 export function formConditionsFromState(state: unknown) {
     const conditions = (state as {conditions?: unknown} | null)?.conditions;

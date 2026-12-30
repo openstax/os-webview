@@ -1,12 +1,20 @@
 import React from 'react';
 import {render, screen} from '@testing-library/preact';
 import '@testing-library/jest-dom';
+import * as PC from '~/contexts/personalization';
 import MemoryRouter from '~/../../test/helpers/future-memory-router';
 import {
     useFilteredBanners,
     useSelectedBanner,
     BannerInfo
 } from '~/layouts/default/shared';
+
+const mockAudience = jest.fn<string[] | undefined, []>(() => ['role:anonymous']);
+
+jest.mock('~/helpers/use-audience-conditions', () => ({
+    __esModule: true,
+    default: () => mockAudience()
+}));
 
 jest.mock('@openstax/experiments', () => ({
     enroll: jest.fn(({variants}) => variants[0])
@@ -123,6 +131,46 @@ describe('useFilteredBanners', () => {
         /* eslint-enable camelcase */
 
         expect(filterNamesAt('/blog/post', banners)).toBe('A,B');
+    });
+
+    describe('with a banner aimed at an audience', () => {
+        /* eslint-disable camelcase */
+        const banners = [
+            makeBanner({name: 'Everyone', audience: ''}),
+            makeBanner({name: 'Lapsed', audience: 'adopter:lapsed', context_filter: 'subjects'})
+        ];
+        /* eslint-enable camelcase */
+
+        afterEach(() => mockAudience.mockReset().mockReturnValue(['role:anonymous']));
+
+        it('shows it to that audience in place of the general one', () => {
+            mockAudience.mockReturnValue(['role:instructor', 'adopter:lapsed']);
+            expect(filterNamesAt('/subjects', banners)).toBe('Lapsed');
+            expect(filterNamesAt('/blog', banners)).toBe('Everyone');
+        });
+
+        it('shows the general one to other visitors', () => {
+            expect(filterNamesAt('/subjects', banners)).toBe('Everyone');
+        });
+
+        it('waits for the fresh response when the audience is a stored one', () => {
+            const stored = {v: 1 as const, audience: 'instructor' as const, segments: ['adopter:lapsed']};
+            const context = {status: 'ready' as const, has: () => false};
+            const spy = jest.spyOn(PC, 'default').mockReturnValue({...context, data: stored});
+
+            mockAudience.mockReturnValue(stored.segments);
+            expect(filterNamesAt('/subjects', banners)).toBe('');
+            // eslint-disable-next-line camelcase
+            spy.mockReturnValue({...context, data: {...stored, generated_at: '2026-12-30T00:00:00Z'}});
+            expect(filterNamesAt('/subjects', banners)).toBe('Lapsed');
+            spy.mockRestore();
+        });
+
+        it('waits for the audience only on pages where it matters', () => {
+            mockAudience.mockReturnValue(undefined);
+            expect(filterNamesAt('/subjects', banners)).toBe('');
+            expect(filterNamesAt('/blog', banners)).toBe('Everyone');
+        });
     });
 });
 

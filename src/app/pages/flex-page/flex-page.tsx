@@ -9,7 +9,7 @@ import {assertNotNull} from '~/helpers/data';
 import useAudienceConditions from '~/helpers/use-audience-conditions';
 import LoadingPlaceholder from '~/components/loading-placeholder/loading-placeholder';
 import useMergedBody from './use-merged-body';
-import {formConditionsFromState} from '~/helpers/form-conditions';
+import {formConditionsFromState, withAnswers} from '~/helpers/form-conditions';
 import './flex-page.scss';
 
 export type FlexPageData = {
@@ -41,7 +41,7 @@ function useActiveConditions() {
     return React.useMemo(() => {
         const answered = formConditionsFromState(state);
 
-        return answered.length ? [...(audience ?? []), ...answered] : audience;
+        return answered.length ? withAnswers(audience, answered) : audience;
     }, [audience, state]);
 }
 

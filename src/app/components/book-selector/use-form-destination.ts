@@ -3,6 +3,7 @@ import usePageData from '~/helpers/use-page-data';
 import useLanguageContext from '~/contexts/language';
 import useAudienceConditions from '~/helpers/use-audience-conditions';
 import {conditionSlugs, hasActiveCondition} from '~/helpers/conditions';
+import {withAnswers} from '~/helpers/form-conditions';
 import {formHeadingsSlug} from '~/components/form-header/form-header';
 
 export type FormName = 'adoption' | 'interest';
@@ -49,7 +50,7 @@ export function useFormDestination(form: FormName) {
     const routing = data?.[`${form}Next`];
 
     return React.useCallback(
-        (answered: string[]) => destinationFor(routing, [...(accountConditions ?? []), ...answered]),
+        (answered: string[]) => destinationFor(routing, withAnswers(accountConditions, answered)),
         [routing, accountConditions]
     );
 }

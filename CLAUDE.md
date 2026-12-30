@@ -220,6 +220,13 @@ DOM to stop changing (20 seconds at most).
 - Roles come from `snippets/roles` as `{id, display_name, salesforce_name, level}`. Several can share a
   `salesforce_name` (Salesforce's Position picklist is restricted), so `RoleDropdown` identifies the pick by
   `display_name`, which must be unique, and hands back the whole role. Forms still post `salesforce_name`.
+- sfapi also returns `level:k12` or `level:higher_ed` for anyone signed in who is not a student, from the school on
+  file. A level answered on the adoption or interest form replaces it (`withAnswers` in `helpers/form-conditions.ts`).
+- Site banners take one of the same slugs in `audience` (`layouts/default/shared.tsx`). A banner aimed at the
+  visitor beats the ones for everyone. While the audience is loading, a page that has an aimed banner shows none.
+  A banner's `purpose` (`donate`, `adoption`, `announcement`; missing means `donate`) is its analytics nudge type and
+  sets its screen-reader label. Closing a donation banner hides all donation banners for 7 days; closing any other
+  hides only that one, and the visitor gets the donation banner from the next page load.
 - `useAudienceConditions` returns `undefined` while personalization is `loading`, not an early
   `['role:anonymous']`. That keeps gating additive: unconditioned blocks always render, and a
   conditioned block only appears once the viewer's audience is actually known — emitting
