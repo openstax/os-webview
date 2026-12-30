@@ -77,7 +77,7 @@ describe('flex page merge tags', () => {
     it('fills name, school and books', () => {
         render(page(
             [text('<p>{{first_name}} {{last_name}}, {{school}}: {{books}}</p>')],
-            {book: ['Biology', 'Physics', 'Calculus']}
+            {bookTitles: ['Biology', 'Physics', 'Calculus']}
         ));
         expect(content()).toBe('Ada Lovelace, Texas A&M: Biology, Physics, and Calculus');
     });
@@ -85,9 +85,9 @@ describe('flex page merge tags', () => {
     it.each([
         ['no state', undefined],
         ['no book list', {confirmation: true}],
-        ['an empty list', {book: []}],
-        ['a list of non-strings', {book: ['Biology', 3]}],
-        ['a string', {book: 'Biology'}]
+        ['an empty list', {bookTitles: []}],
+        ['a list of non-strings', {bookTitles: ['Biology', 3]}],
+        ['a string', {bookTitles: 'Biology'}]
     ])('uses the fallback for books with %s', (_, state) => {
         render(page([text('{{books|your book}}')], state));
         expect(content()).toBe('your book');
@@ -97,13 +97,13 @@ describe('flex page merge tags', () => {
         const {ListFormat} = Intl as any;
 
         (Intl as any).ListFormat = undefined;
-        render(page([text('{{books}}')], {book: ['Biology', 'Physics']}));
+        render(page([text('{{books}}')], {bookTitles: ['Biology', 'Physics']}));
         expect(content()).toBe('Biology, Physics');
         (Intl as any).ListFormat = ListFormat;
     });
 
     it('never turns submitted books into markup', () => {
-        render(page([text('<p>{{books}}</p>')], {book: ['"><img src=x onerror=alert(1)>']}));
+        render(page([text('<p>{{books}}</p>')], {bookTitles: ['"><img src=x onerror=alert(1)>']}));
         expect(document.querySelector('main img')).toBeNull();
         expect(content()).toBe('"><img src=x onerror=alert(1)>');
     });

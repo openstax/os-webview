@@ -39,6 +39,7 @@ function afterFormSubmit(
             state: {
                 confirmation: true,
                 book: scoutBooks,
+                bookTitles: selectedBooks.map(({text}) => text),
                 conditions,
                 slug
             }

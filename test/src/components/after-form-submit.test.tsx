@@ -41,7 +41,7 @@ jest.mock('~/helpers/use-audience-conditions', () => ({
     default: () => mockConditions()
 }));
 
-const selectedBooks = [{value: 'Calculus [Spanish]'}] as SalesforceBook[];
+const selectedBooks = [{value: 'Calculus [Spanish]', text: 'Cálculo'}] as SalesforceBook[];
 
 function Submitter() {
     const selectedBooksRef = React.useRef(selectedBooks);
@@ -70,7 +70,7 @@ describe('after-form-submit', () => {
         ]);
         render(<Submitter />);
         await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/partners', {
-            state: {confirmation: true, book: ['Calculus'], conditions: [], slug: 'calculus-volume-1'}
+            state: {confirmation: true, book: ['Calculus'], bookTitles: ['Cálculo'], conditions: [], slug: 'calculus-volume-1'}
         }));
     });
 
@@ -80,7 +80,7 @@ describe('after-form-submit', () => {
         mockFetchBooks.mockRejectedValue(failure);
         render(<Submitter />);
         await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/partners', {
-            state: {confirmation: true, book: ['Calculus'], conditions: [], slug: undefined}
+            state: {confirmation: true, book: ['Calculus'], bookTitles: ['Cálculo'], conditions: [], slug: undefined}
         }));
         expect(Sentry.captureException).toHaveBeenCalledWith(failure);
     });
@@ -89,7 +89,7 @@ describe('after-form-submit', () => {
         mockSearch = '';
         render(<Submitter />);
         await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/partners', {
-            state: {confirmation: true, book: ['Calculus'], conditions: [], slug: undefined}
+            state: {confirmation: true, book: ['Calculus'], bookTitles: ['Cálculo'], conditions: [], slug: undefined}
         }));
         expect(mockFetchBooks).not.toHaveBeenCalled();
     });
@@ -117,7 +117,7 @@ describe('after-form-submit', () => {
             expect(await destination()).toBe('/thanks');
             expect(mockPageData).toHaveBeenCalledWith('pages/form-headings?locale=es');
             expect(mockNavigate).toHaveBeenCalledWith('/thanks', {
-                state: {confirmation: true, book: ['Calculus'], conditions: [], slug: undefined}
+                state: {confirmation: true, book: ['Calculus'], bookTitles: ['Cálculo'], conditions: [], slug: undefined}
             });
         });
 

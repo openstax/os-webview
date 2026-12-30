@@ -20,10 +20,10 @@ function joinTitles(titles: string[], language: string) {
 }
 
 function submittedBooks(state: unknown, language: string) {
-    const books = (state as {book?: unknown} | null)?.book;
-    const valid = Array.isArray(books) && books.every((book) => typeof book === 'string');
+    const titles = (state as {bookTitles?: unknown} | null)?.bookTitles;
+    const valid = Array.isArray(titles) && titles.every((title) => typeof title === 'string');
 
-    return valid && books.length > 0 ? joinTitles(books, language) : undefined;
+    return valid && titles.length > 0 ? joinTitles(titles, language) : undefined;
 }
 
 const PERSONAL_TAGS = ['first_name', 'last_name', 'school'] as const;

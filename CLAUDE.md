@@ -236,13 +236,15 @@ DOM to stop changing (20 seconds at most).
   `{default, rules: [{conditions, url}]}`. `conditions` is a list of comma-separated slug groups: every
   group must match, and any slug in a group matches it. An empty list never matches. The first matching
   rule wins, then `default`, then `/partners`. Only paths starting with a single `/` are used. Rules see
-  the account conditions and the form conditions (below); account ones may still be loading at submit,
-  so an account rule can be passed over for a later form-only rule. The hook loads the data itself because `InterestForm` also renders
-  on K12 pages without `FormHeader`, so `/adoption` and `/interest` request it twice.
+  the account conditions and the form conditions (above); account ones may still be loading at submit,
+  so an account rule can be passed over for a later form-only rule. The hook loads the data itself because
+  `InterestForm` also renders on K12 pages without `FormHeader`, so `/adoption` and `/interest` request it
+  twice.
 - Flex page text can use `{{first_name}}`, `{{last_name}}`, `{{school}}` and `{{books}}`, with an optional
   fallback: `{{first_name|there}}`. A tag with no value and no fallback renders as nothing. Names and school
   come from what the visitor just submitted (`models/submitted-contact.ts`), then their account. `books`
-  comes from the router state's `book` list. FormHeader uses the same helper with account values only.
+  comes from the router state's `bookTitles`, the names shown on the form (`book` holds Salesforce
+  abbreviations). FormHeader uses the same helper with account values only.
 - Submitted names and school live in module memory only, so a reload drops them. Don't move them to router
   state (`window.history.state` is global and persists), storage or analytics.
 - `pages/flex-page/merge-body.ts` walks blocks by their renderer `fields` types: `rich-text`, `text` and
