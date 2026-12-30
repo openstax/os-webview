@@ -32,7 +32,8 @@ const bookFields = [
     'salesforce_name',
     'title',
     'slug',
-    'content_warning_text'
+    'content_warning_text',
+    'assignable_book'
 ].join(',');
 
 type RawBook = Omit<Book, 'subjects'> & {book_subjects: {subject_name: string}[];};

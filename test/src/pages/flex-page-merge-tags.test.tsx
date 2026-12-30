@@ -13,6 +13,7 @@ import {lookupIn} from '~/helpers/merge-tags';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 let mockUser: any;
+let mockAudience: string[] | undefined;
 
 jest.mock('~/contexts/user', () => ({
     __esModule: true,
@@ -28,7 +29,7 @@ jest.mock('~/contexts/portal', () => ({
 }));
 jest.mock('~/helpers/use-audience-conditions', () => ({
     __esModule: true,
-    default: () => []
+    default: () => mockAudience
 }));
 
 const account = {firstName: 'Ada', lastName: 'Lovelace', school: 'Texas A&M'};
@@ -69,6 +70,7 @@ describe('flex page merge tags', () => {
     });
     beforeEach(() => {
         mockUser = loaded();
+        mockAudience = [];
         forgetSubmittedContact();
     });
 
@@ -203,5 +205,51 @@ describe('flex page merge tags', () => {
         form.appendChild(file);
         rememberSubmittedContact(form);
         expect(getSubmittedContact()).toEqual({first_name: '', last_name: '', school: ''});
+    });
+});
+
+function section(condition: string | undefined, value: string) {
+    const config = condition ? [{type: 'rendering_condition', value: condition}] : [];
+
+    return {id: value, type: 'section', value: {content: [text(value, `${value}-t`)], config}};
+}
+
+describe('flex page form conditions', () => {
+    const body = [
+        section(undefined, 'always '),
+        section('level:k12', 'k12 '),
+        section('level:higher_ed,book:assignable', 'assignable '),
+        section('role:instructor', 'instructor ')
+    ];
+
+    beforeEach(() => {
+        mockUser = loaded();
+        mockAudience = ['role:anonymous'];
+    });
+
+    it('shows sections for the answers kept in router state, as after a reload', () => {
+        render(page(body, {conditions: ['level:k12', 'book:assignable']}));
+        expect(content()).toBe('always k12 assignable ');
+    });
+
+    it('shows only form sections while the audience is loading', () => {
+        mockAudience = undefined;
+        const state = {conditions: ['level:k12']};
+        const view = render(page(body, state));
+
+        expect(content()).toBe('always k12 ');
+        mockAudience = ['role:instructor'];
+        view.rerender(page(body, state));
+        expect(content()).toBe('always k12 instructor ');
+    });
+
+    it.each([
+        ['no state', undefined],
+        ['no list', {conditions: 'level:k12'}],
+        ['an empty list', {conditions: []}],
+        ['account slugs', {conditions: ['role:instructor', 'status:verified', 3]}]
+    ])('is unchanged with %s', (_, state) => {
+        render(page(body, state));
+        expect(content()).toBe('always ');
     });
 });

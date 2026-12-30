@@ -207,6 +207,16 @@ DOM to stop changing (20 seconds at most).
 
   A viewer can match several slugs at once (e.g. a confirmed-faculty self-declared administrator
   gets `role:instructor`, `status:verified`, and `role:admin`).
+- Form conditions come from the answers on the adoption or interest form, so they work signed out. They
+  exist only right after a form: routing sees them at submit, and flex pages read them from the router
+  state's `conditions` list (kept across a reload, gone on any later navigation). `helpers/form-conditions.ts`
+  accepts only these three from state, so state can't claim an account slug.
+
+  | slug | answer |
+  |---|---|
+  | `level:higher_ed` | position `Higher Education`; else school type college, technical or community college, career school |
+  | `level:k12` | position `K12` or `Home School Teacher`; else school type high school, K-12 or home school |
+  | `book:assignable` | a selected book is flagged `assignable_book` in the CMS |
 - `useAudienceConditions` returns `undefined` while personalization is `loading`, not an early
   `['role:anonymous']`. That keeps gating additive: unconditioned blocks always render, and a
   conditioned block only appears once the viewer's audience is actually known — emitting
@@ -223,9 +233,11 @@ DOM to stop changing (20 seconds at most).
 ### Form destinations and merge tags
 - After the adoption or interest form, `useFormDestination` picks the next page from
   `adoption_next` / `interest_next` on `pages/form-headings?locale=<language>`:
-  `{default, rules: [{conditions, url}]}`. The first rule with any condition (comma-separated, same slugs
-  as `rendering_condition`) active for the visitor wins, then `default`, then `/partners`. Only paths
-  starting with a single `/` are used. The hook loads the data itself because `InterestForm` also renders
+  `{default, rules: [{conditions, url}]}`. `conditions` is a list of comma-separated slug groups: every
+  group must match, and any slug in a group matches it. An empty list never matches. The first matching
+  rule wins, then `default`, then `/partners`. Only paths starting with a single `/` are used. Rules see
+  the account conditions and the form conditions (below); account ones may still be loading at submit,
+  so an account rule can be passed over for a later form-only rule. The hook loads the data itself because `InterestForm` also renders
   on K12 pages without `FormHeader`, so `/adoption` and `/interest` request it twice.
 - Flex page text can use `{{first_name}}`, `{{last_name}}`, `{{school}}` and `{{books}}`, with an optional
   fallback: `{{first_name|there}}`. A tag with no value and no fallback renders as nothing. Names and school

@@ -27,11 +27,13 @@ function bookToSalesforceBook(book: Book) {
         value: book.salesforce_abbreviation,
         comingSoon: book.book_state === 'coming_soon',
         subjects: book.subjects,
-        coverUrl: book.cover_url
+        coverUrl: book.cover_url,
+        assignable: Boolean(book.assignable_book)
     };
 }
 
-export type SalesforceBook = ReturnType<typeof bookToSalesforceBook> & {
+export type SalesforceBook = Omit<ReturnType<typeof bookToSalesforceBook>, 'assignable'> & {
+    assignable?: boolean;
     searchableTitles?: string[];
 };
 
@@ -48,6 +50,7 @@ export function salesforceTitles(books: Book[]) {
         const existing = titlesByAbbreviation.get(abbrev);
 
         if (existing) {
+            existing.assignable ||= Boolean(book.assignable_book);
             existing.searchableTitles = [
                 ...(existing.searchableTitles ?? [existing.title]),
                 book.title

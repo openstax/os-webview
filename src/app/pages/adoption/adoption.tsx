@@ -8,6 +8,7 @@ import MultiPageForm from '~/components/multi-page-form/multi-page-form';
 import ContactInfo from '~/components/contact-info/contact-info';
 import {useAfterSubmit} from '~/components/book-selector/after-form-submit';
 import {rememberSubmittedContact} from '~/models/submitted-contact';
+import {formConditions} from '~/helpers/form-conditions';
 import {useSelectedBooks} from '~/components/book-selector/book-selector';
 import AdoptionQuestions from '~/components/adoption-questions/adoption-questions';
 import {SalesforceBook} from '~/helpers/books';
@@ -101,7 +102,8 @@ function FacultyForm({
     onPageChange: (page: number) => void;
 }) {
     const selectedBooksRef = useRef<SalesforceBook[]>([]);
-    const afterSubmit = useAfterSubmit(selectedBooksRef, 'adoption');
+    const conditionsRef = useRef<string[]>([]);
+    const afterSubmit = useAfterSubmit(selectedBooksRef, 'adoption', conditionsRef);
     const {onSubmit, submitting, FormTarget} = useFormTarget(afterSubmit);
     const {adoptionUrl} = useSalesforceContext();
     const {isLoggedIn} = useUserContext();
@@ -115,6 +117,7 @@ function FacultyForm({
         (form: HTMLFormElement) => {
             captureEvent('adoption_form_submitted', {'book_count': selectedBooksRef.current.length});
             rememberSubmittedContact(form);
+            conditionsRef.current = formConditions(form, selectedBooksRef.current);
             form.submit();
             onSubmit();
         },

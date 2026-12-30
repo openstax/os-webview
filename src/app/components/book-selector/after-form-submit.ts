@@ -29,7 +29,7 @@ function afterFormSubmit(
     navigate: NavigateFunction,
     destination: string,
     preselectedTitle: string,
-    selectedBooks: SalesforceBook[]
+    {selectedBooks, conditions}: {selectedBooks: SalesforceBook[]; conditions: string[]}
 ) {
     backToSlug(preselectedTitle).then((slug) => {
         /* Send to Tech Scout with books pre-selected -- Language removed */
@@ -39,6 +39,7 @@ function afterFormSubmit(
             state: {
                 confirmation: true,
                 book: scoutBooks,
+                conditions,
                 slug
             }
         });
@@ -53,21 +54,22 @@ export function useFirstSearchArgument() {
 
 export function useAfterSubmit(
     selectedBooksRef: React.MutableRefObject<SalesforceBook[]>,
-    form: FormName
+    form: FormName,
+    conditionsRef: React.MutableRefObject<string[]>
 ) {
     const navigate = useNavigate();
     const {linkPrefix} = usePortalContext();
     const preselectedTitle = useFirstSearchArgument();
-    const destination = `${linkPrefix}${useFormDestination(form)}`;
+    const destinationFor = useFormDestination(form);
 
     return React.useCallback(
         () =>
             afterFormSubmit(
                 navigate,
-                destination,
+                `${linkPrefix}${destinationFor(conditionsRef.current)}`,
                 preselectedTitle,
-                selectedBooksRef.current
+                {selectedBooks: selectedBooksRef.current, conditions: conditionsRef.current}
             ),
-        [navigate, destination, selectedBooksRef, preselectedTitle]
+        [navigate, linkPrefix, destinationFor, selectedBooksRef, conditionsRef, preselectedTitle]
     );
 }

@@ -1,5 +1,6 @@
 import React from 'react';
-import {render, screen} from '@testing-library/preact';
+import {render, screen, fireEvent} from '@testing-library/preact';
+import {useLocation} from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import AdoptionForm from '~/pages/adoption/adoption';
 import MemoryRouter from '~/../../test/helpers/future-memory-router';
@@ -21,6 +22,10 @@ jest.mock('~/helpers/use-document-head', () => ({
 }));
 
 jest.spyOn(CI, 'default').mockReturnValue(<h1>Contact info</h1>);
+
+function NavigationState() {
+    return <output>{JSON.stringify(useLocation().state)}</output>;
+}
 
 describe('adoption-form', () => {
     const saveWarn = console.warn;
@@ -131,6 +136,7 @@ describe('adoption-form logged-in flow', () => {
                         >
                             <MainClassContextProvider>
                                 <AdoptionForm />
+                                <NavigationState />
                             </MainClassContextProvider>
                         </MemoryRouter>
                     </UserContextProvider>
@@ -189,6 +195,10 @@ describe('adoption-form logged-in flow', () => {
             ),
             undefined
         );
+
+        // The iframe loading moves on, carrying what the form answered
+        fireEvent.load(document.getElementById('form-target') as HTMLIFrameElement);
+        await screen.findByText(/"conditions":\["level:higher_ed"/);
     });
 });
 describe('adoption-form subject interest', () => {

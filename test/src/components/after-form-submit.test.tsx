@@ -10,6 +10,7 @@ const mockFetchBooks = jest.fn();
 const mockPageData = jest.fn();
 const mockConditions = jest.fn();
 let mockLinkPrefix = '';
+let mockAnswered: string[] = [];
 let mockForm: 'adoption' | 'interest' = 'adoption';
 let mockSearch = '?Calculus';
 
@@ -44,7 +45,7 @@ const selectedBooks = [{value: 'Calculus [Spanish]'}] as SalesforceBook[];
 
 function Submitter() {
     const selectedBooksRef = React.useRef(selectedBooks);
-    const afterSubmit = useAfterSubmit(selectedBooksRef, mockForm);
+    const afterSubmit = useAfterSubmit(selectedBooksRef, mockForm, React.useRef(mockAnswered));
 
     React.useEffect(() => afterSubmit(), [afterSubmit]);
     return null;
@@ -54,6 +55,7 @@ describe('after-form-submit', () => {
     beforeEach(() => {
         mockSearch = '?Calculus';
         mockLinkPrefix = '';
+        mockAnswered = [];
         mockForm = 'adoption';
         mockPageData.mockReset();
         mockConditions.mockReset();
@@ -68,7 +70,7 @@ describe('after-form-submit', () => {
         ]);
         render(<Submitter />);
         await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/partners', {
-            state: {confirmation: true, book: ['Calculus'], slug: 'calculus-volume-1'}
+            state: {confirmation: true, book: ['Calculus'], conditions: [], slug: 'calculus-volume-1'}
         }));
     });
 
@@ -78,7 +80,7 @@ describe('after-form-submit', () => {
         mockFetchBooks.mockRejectedValue(failure);
         render(<Submitter />);
         await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/partners', {
-            state: {confirmation: true, book: ['Calculus'], slug: undefined}
+            state: {confirmation: true, book: ['Calculus'], conditions: [], slug: undefined}
         }));
         expect(Sentry.captureException).toHaveBeenCalledWith(failure);
     });
@@ -87,7 +89,7 @@ describe('after-form-submit', () => {
         mockSearch = '';
         render(<Submitter />);
         await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/partners', {
-            state: {confirmation: true, book: ['Calculus'], slug: undefined}
+            state: {confirmation: true, book: ['Calculus'], conditions: [], slug: undefined}
         }));
         expect(mockFetchBooks).not.toHaveBeenCalled();
     });
@@ -96,8 +98,10 @@ describe('after-form-submit', () => {
         const routing = {
             default: '/thanks',
             rules: [
-                {conditions: 'role:instructor,status:verified', url: '/thanks-instructor'},
-                {conditions: 'school:assignable', url: '/thanks-assignable'}
+                {conditions: ['role:instructor,status:verified', 'level:k12'], url: '/thanks-k12-instructor'},
+                {conditions: ['role:instructor,status:verified'], url: '/thanks-instructor'},
+                {conditions: ['level:k12', 'book:assignable'], url: '/thanks-k12-assignable'},
+                {conditions: ['school:assignable'], url: '/thanks-assignable'}
             ]
         };
 
@@ -113,7 +117,7 @@ describe('after-form-submit', () => {
             expect(await destination()).toBe('/thanks');
             expect(mockPageData).toHaveBeenCalledWith('pages/form-headings?locale=es');
             expect(mockNavigate).toHaveBeenCalledWith('/thanks', {
-                state: {confirmation: true, book: ['Calculus'], slug: undefined}
+                state: {confirmation: true, book: ['Calculus'], conditions: [], slug: undefined}
             });
         });
 
@@ -121,6 +125,21 @@ describe('after-form-submit', () => {
             mockPageData.mockReturnValue({adoptionNext: routing});
             mockConditions.mockReturnValue(['school:assignable', 'status:verified']);
             expect(await destination()).toBe('/thanks-instructor');
+        });
+
+        it('needs every group, and any slug within a group', async () => {
+            mockPageData.mockReturnValue({adoptionNext: routing});
+            mockConditions.mockReturnValue(['status:verified']);
+            mockAnswered = ['level:k12'];
+            expect(await destination()).toBe('/thanks-k12-instructor');
+            expect(mockNavigate.mock.calls[0][1].state.conditions).toEqual(['level:k12']);
+        });
+
+        it('matches form answers while account conditions are still loading', async () => {
+            mockPageData.mockReturnValue({adoptionNext: routing});
+            mockConditions.mockReturnValue(undefined);
+            mockAnswered = ['level:k12', 'book:assignable'];
+            expect(await destination()).toBe('/thanks-k12-assignable');
         });
 
         it('takes a later rule when the earlier ones do not match', async () => {
@@ -157,7 +176,14 @@ describe('after-form-submit', () => {
         it('skips rules with no conditions or a malformed one', async () => {
             mockPageData.mockReturnValue({adoptionNext: {
                 default: '/thanks',
-                rules: [null, {url: '/a'}, {conditions: '', url: '/b'}]
+                rules: [
+                    null,
+                    {url: '/a'},
+                    {conditions: 'role:anonymous', url: '/b'},
+                    {conditions: [], url: '/c'},
+                    {conditions: [null], url: '/d'},
+                    {conditions: ['role:anonymous']}
+                ]
             }});
             mockConditions.mockReturnValue(['role:anonymous']);
             expect(await destination()).toBe('/thanks');

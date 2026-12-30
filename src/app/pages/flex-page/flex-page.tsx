@@ -1,4 +1,5 @@
 import React from 'react';
+import {useLocation} from 'react-router-dom';
 import {LoadedPage} from '~/components/jsx-helpers/loader-page';
 import useLayoutContext, {LayoutName} from '~/contexts/layout';
 import {ContentBlockRoot, BlockData} from '@openstax/flex-page-renderer/ContentBlockRoot';
@@ -8,6 +9,7 @@ import {assertNotNull} from '~/helpers/data';
 import useAudienceConditions from '~/helpers/use-audience-conditions';
 import LoadingPlaceholder from '~/components/loading-placeholder/loading-placeholder';
 import useMergedBody from './use-merged-body';
+import {formConditionsFromState} from '~/helpers/form-conditions';
 import './flex-page.scss';
 
 export type FlexPageData = {
@@ -29,6 +31,18 @@ function FlexPageBody({body, activeConditions}: {body: FlexPageData['body'] | nu
         return <LoadingPlaceholder />;
     }
     return <ContentBlockRoot data={body} blocks={blockMap} activeConditions={activeConditions} />;
+}
+
+// The viewer's audience, plus what they just answered on a form
+function useActiveConditions() {
+    const audience = useAudienceConditions();
+    const {state} = useLocation();
+
+    return React.useMemo(() => {
+        const answered = formConditionsFromState(state);
+
+        return answered.length ? [...(audience ?? []), ...answered] : audience;
+    }, [audience, state]);
 }
 
 function warnAndUseDefault() {
@@ -59,7 +73,7 @@ export function LayoutUsingData({
 export default function FlexPage({data}: {data: FlexPageData}) {
     const ref = React.useRef<HTMLElement>(null);
     const {rewriteLinks} = usePortalContext();
-    const activeConditions = useAudienceConditions();
+    const activeConditions = useActiveConditions();
     const body = useMergedBody(data.body);
 
     // Blocks mount or change once the audience and merge tags are known, so rewrite again then
