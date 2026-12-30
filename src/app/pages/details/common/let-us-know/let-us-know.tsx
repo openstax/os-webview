@@ -64,11 +64,12 @@ function ButtonWithIcon({url, ...props}: IconAndTextProps & {url: string}) {
 
 function InterestOrAssignable({url, text}: {url: string; text: string}) {
     const intl = useIntl();
+    const {hrefInPortal} = usePortalContext();
 
     if (useOffersAssignable()) {
         return (
             <ButtonWithIcon
-                url="/assignable"
+                url={hrefInPortal('/assignable')}
                 icon={faLaptop}
                 text={intl.formatMessage({id: 'letusknow.assignable'})}
             />
@@ -79,6 +80,7 @@ function InterestOrAssignable({url, text}: {url: string; text: string}) {
 
 function AdoptionStatus({url, text}: {url: string; text: string}) {
     const intl = useIntl();
+    const {hrefInPortal} = usePortalContext();
     const adoption = useOwnAdoption();
 
     if (!adoption) {
@@ -100,7 +102,7 @@ function AdoptionStatus({url, text}: {url: string; text: string}) {
     }
     return (
         <ButtonWithIcon
-            url={`/renewal-form?from=book-page&year=${adoption.baseYear}`}
+            url={hrefInPortal(`/renewal-form?from=book-page&year=${adoption.baseYear}`)}
             icon={faBook}
             text={intl.formatMessage({id: 'letusknow.renew'}, {year})}
             reverse

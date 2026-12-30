@@ -4,6 +4,7 @@ import ShellContextProvider from '../../../helpers/shell-context';
 import LetUsKnow from '~/pages/details/common/let-us-know/let-us-know';
 import {DetailsContextProvider, type ContextValues} from '~/pages/details/context';
 import * as PC from '~/contexts/personalization';
+import * as PortalContext from '~/contexts/portal';
 import type {UserStatus} from '~/contexts/user';
 
 const defaultUser = () => ({userStatus: {} as UserStatus});
@@ -86,6 +87,7 @@ describe('details/let-us-know', () => {
                 </DetailsContextProvider>
             );
         }
+        const atAssignableSchool = ['role:instructor', 'school:assignable'];
         const hrefs = () => screen.getAllByRole('link').map((link) => link.getAttribute('href'));
 
         afterEach(() => jest.restoreAllMocks());
@@ -104,12 +106,18 @@ describe('details/let-us-know', () => {
             renderFor({books: ['Biology']});
             expect(hrefs()).toEqual(['/interest?Physics', '/adoption?Physics']);
         });
+        test('keeps a K12 portal visitor in the portal', () => {
+            jest.spyOn(PortalContext, 'default').mockReturnValue({
+                portalPrefix: '/school',
+                hrefInPortal: (href: string) => `/school${href}`
+            } as ReturnType<typeof PortalContext.default>);
+            renderFor({state: 'lapsed', segments: atAssignableSchool, assignableBook: true});
+            expect(hrefs()).toEqual(['/school/assignable', '/school/renewal-form?from=book-page&year=2026']);
+        });
         test('leaves the Polish buttons alone', () => {
             renderFor({title: polishTitle});
             screen.getByText('Korzystasz z tej książki? Daj nam znać.');
         });
-
-        const atAssignableSchool = ['role:instructor', 'school:assignable'];
 
         test('points out Assignable when their school has it', () => {
             renderFor({segments: atAssignableSchool, assignableBook: true});
