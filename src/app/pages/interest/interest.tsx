@@ -1,14 +1,15 @@
 import React, {useState, useRef} from 'react';
 import useDocumentHead, {useCanonicalLink} from '~/helpers/use-document-head';
 import FormHeader from '~/components/form-header/form-header';
-import RoleSelector from '~/components/role-selector/role-selector';
+import RoleSelector, {Option} from '~/components/role-selector/role-selector';
+import useUserContext from '~/contexts/user';
 import StudentForm from '~/components/student-form/student-form';
 import MultiPageForm from '~/components/multi-page-form/multi-page-form';
 import ContactInfo from '~/components/contact-info/contact-info';
 import {useAfterSubmit} from '~/components/book-selector/after-form-submit';
 import {captureEvent} from '~/helpers/posthog';
 import {rememberSubmittedContact} from '~/models/submitted-contact';
-import {formConditions} from '~/helpers/form-conditions';
+import {formConditions, submissionProperties} from '~/helpers/form-conditions';
 import BookSelector, {
     useSelectedBooks
 } from '~/components/book-selector/book-selector';
@@ -127,20 +128,26 @@ function BookSelectorPage({
 
 function FacultyForm({
     position,
+    level,
     onPageChange,
     role
 }: {
     position: string;
+    level?: string;
     onPageChange?: (p: number) => void;
     role: string;
 }) {
     const selectedBooksRef = useRef<SalesforceBook[]>([]);
     const conditionsRef = useRef<string[]>([]);
     const goToPartners = useAfterSubmit(selectedBooksRef, 'interest', conditionsRef);
+    const {isLoggedIn} = useUserContext();
     const afterSubmit = React.useCallback(() => {
-        captureEvent('interest_form_submitted', {'book_count': selectedBooksRef.current.length});
+        captureEvent('interest_form_submitted', {
+            'book_count': selectedBooksRef.current.length,
+            ...submissionProperties(conditionsRef.current, position, Boolean(isLoggedIn))
+        });
         goToPartners();
-    }, [goToPartners]);
+    }, [goToPartners, position, isLoggedIn]);
     const {onSubmit, submitting, FormTarget} = useFormTarget(afterSubmit);
     const {interestUrl} = useSalesforceContext();
 
@@ -153,11 +160,11 @@ function FacultyForm({
     const doSubmit = React.useCallback(
         (form: HTMLFormElement) => {
             rememberSubmittedContact(form);
-            conditionsRef.current = formConditions(form, selectedBooksRef.current);
+            conditionsRef.current = formConditions(form, selectedBooksRef.current, level);
             form.submit();
             onSubmit();
         },
-        [onSubmit]
+        [onSubmit, level]
     );
 
     return (
@@ -189,7 +196,7 @@ function FacultyForm({
 }
 
 export function InterestForm({role = 'Instructor'}) {
-    const [selectedRole, setSelectedRole] = useState('');
+    const [selectedRole, setSelectedRole] = useState<Option>();
     const [hideRoleSelector, setHideRoleSelector] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
     const onPageChange = React.useCallback((page: number) => {
@@ -206,7 +213,8 @@ export function InterestForm({role = 'Instructor'}) {
             >
                 <StudentForm />
                 <FacultyForm
-                    position={selectedRole}
+                    position={selectedRole?.salesforceName ?? ''}
+                    level={selectedRole?.level}
                     onPageChange={onPageChange}
                     role={role}
                 />

@@ -2,13 +2,13 @@ import React, {useState, useRef, useCallback} from 'react';
 import useDocumentHead, {useCanonicalLink} from '~/helpers/use-document-head';
 import FormHeader from '~/components/form-header/form-header';
 import {captureEvent} from '~/helpers/posthog';
-import RoleSelector from '~/components/role-selector/role-selector';
+import RoleSelector, {Option} from '~/components/role-selector/role-selector';
 import StudentForm from '~/components/student-form/student-form';
 import MultiPageForm from '~/components/multi-page-form/multi-page-form';
 import ContactInfo from '~/components/contact-info/contact-info';
 import {useAfterSubmit} from '~/components/book-selector/after-form-submit';
 import {rememberSubmittedContact} from '~/models/submitted-contact';
-import {formConditions} from '~/helpers/form-conditions';
+import {formConditions, submissionProperties} from '~/helpers/form-conditions';
 import {useSelectedBooks} from '~/components/book-selector/book-selector';
 import AdoptionQuestions from '~/components/adoption-questions/adoption-questions';
 import {SalesforceBook} from '~/helpers/books';
@@ -96,9 +96,11 @@ function LoggedInContactInfo() {
 
 function FacultyForm({
     position,
+    level,
     onPageChange
 }: {
     position: string;
+    level?: string;
     onPageChange: (page: number) => void;
 }) {
     const selectedBooksRef = useRef<SalesforceBook[]>([]);
@@ -115,13 +117,16 @@ function FacultyForm({
 
     const doSubmit = useCallback(
         (form: HTMLFormElement) => {
-            captureEvent('adoption_form_submitted', {'book_count': selectedBooksRef.current.length});
+            conditionsRef.current = formConditions(form, selectedBooksRef.current, level);
+            captureEvent('adoption_form_submitted', {
+                'book_count': selectedBooksRef.current.length,
+                ...submissionProperties(conditionsRef.current, position, Boolean(isLoggedIn))
+            });
             rememberSubmittedContact(form);
-            conditionsRef.current = formConditions(form, selectedBooksRef.current);
             form.submit();
             onSubmit();
         },
-        [onSubmit, selectedBooksRef]
+        [onSubmit, selectedBooksRef, level, position, isLoggedIn]
     );
 
     const hiddenFields = (
@@ -180,7 +185,7 @@ function FacultyForm({
 }
 
 export default function AdoptionForm() {
-    const [selectedRole, setSelectedRole] = useState('');
+    const [selectedRole, setSelectedRole] = useState<Option>();
     const [hideRoleSelector, setHideRoleSelector] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
     const {isLoggedIn} = useUserContext();
@@ -226,8 +231,8 @@ function AdoptionFormContent({
     hideRoleSelector,
     onPageChange
 }: {
-    selectedRole: string;
-    setSelectedRole: (role: string) => void;
+    selectedRole?: Option;
+    setSelectedRole: (role: Option) => void;
     hideRoleSelector: boolean;
     onPageChange: (page: number) => void;
 }) {
@@ -252,7 +257,8 @@ function AdoptionFormContent({
         >
             <StudentForm />
             <FacultyForm
-                position={selectedRole}
+                position={selectedRole?.salesforceName ?? ''}
+                level={selectedRole?.level}
                 onPageChange={onPageChange}
             />
         </RoleSelector>

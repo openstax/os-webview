@@ -1,5 +1,5 @@
 import {describe, it, expect} from '@jest/globals';
-import {formConditions, formConditionsFromState} from '~/helpers/form-conditions';
+import {formConditions, formConditionsFromState, submissionProperties} from '~/helpers/form-conditions';
 import {salesforceTitles, type Book, type SalesforceBook} from '~/helpers/books';
 
 /* eslint-disable camelcase */
@@ -69,5 +69,24 @@ describe('form conditions', () => {
         }) as Book;
 
         expect(salesforceTitles([edition(first), edition(second)])[0].assignable).toBe(expected);
+    });
+
+    it.each([
+        ['k12', 'Higher Education', 'college', 'level:k12'],
+        ['higher_ed', 'K12', 'high_school', 'level:higher_ed'],
+        ['', 'K12', 'college', 'level:k12'],
+        [undefined, 'Instructor', 'college', 'level:higher_ed'],
+        ['other', 'Instructor', 'high_school', 'level:k12']
+    ])('takes a role level of %j before position %s and a %s school', (roleLevel, position, type, level) => {
+        expect(formConditions(form({position, school_type: type}), [], roleLevel)).toEqual([level]);
+    });
+
+    it.each([
+        [['level:k12', 'book:assignable'], 'k12', true],
+        [['level:higher_ed'], 'higher_ed', false],
+        [[], 'unknown', false]
+    ])('describes %j for analytics', (conditions, level, assignable) => {
+        expect(submissionProperties(conditions, 'Instructor', true))
+            .toEqual({level, assignable_book: assignable, role: 'Instructor', signed_in: true});
     });
 });

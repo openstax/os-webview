@@ -120,6 +120,9 @@ describe('blog/gated-content-dialog', () => {
             .find((o) => o.textContent === 'Instructor');
 
         await user.click(facultyOption as Element);
+        // The label is shown, the Salesforce name is what posts
+        expect(document.querySelector<HTMLSelectElement>('select[name="role"]')?.value).toBe('Faculty');
+        screen.getByText('Number of students you teach');
         // Fill in other fields
         const fields = [school, ...screen.getAllByRole('textbox')];
 

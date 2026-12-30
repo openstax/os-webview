@@ -100,7 +100,9 @@ describe('adoption-form', () => {
         const captureEvent = jest.spyOn(PostHog, 'captureEvent').mockImplementation(() => undefined);
         // Submit and get navigation error
         await user.click(screen.getByRole('button', {name: 'Submit'}));
-        expect(captureEvent).toHaveBeenCalledWith('adoption_form_submitted', {book_count: 1});
+        expect(captureEvent).toHaveBeenCalledWith('adoption_form_submitted', {
+            book_count: 1, level: 'unknown', assignable_book: false, role: 'Faculty', signed_in: false
+        });
         captureEvent.mockRestore();
         expect(console.error).toHaveBeenCalledWith(
             expect.stringContaining(

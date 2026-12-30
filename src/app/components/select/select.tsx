@@ -1,5 +1,5 @@
 import React from 'react';
-import useSelectContext, {SelectContextProvider} from './select-context';
+import useSelectContext, {SelectContextProvider, SelectItem} from './select-context';
 import ValidationMessage from '~/components/validation-message/validation-message';
 
 function HiddenSelect({
@@ -38,7 +38,7 @@ export default function Select({
 }: React.PropsWithChildren<{
     name: string;
     required?: boolean;
-    onValueUpdate?: (v: string) => void;
+    onValueUpdate?: (v: string, item: SelectItem) => void;
 }>) {
     const elementRef = React.useRef<HTMLSelectElement>(null);
 

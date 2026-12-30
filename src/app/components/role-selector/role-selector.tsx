@@ -8,6 +8,8 @@ import './role-selector.scss';
 export type Option = {
     displayName: string;
     salesforceName: string;
+    // "higher_ed", "k12" or "". Absent until the CMS sends it.
+    level?: string;
 };
 
 export function RoleDropdown({
@@ -16,7 +18,7 @@ export function RoleDropdown({
     name = 'subject'
 }: {
     options: Option[];
-    setValue: (v: string) => void;
+    setValue: (role: Option) => void;
     name?: string;
 }) {
     const optionsAsOptions = options.map((opt: Option) => ({
@@ -24,6 +26,12 @@ export function RoleDropdown({
         value: opt.salesforceName
     }));
     const {formatMessage} = useIntl();
+    // Roles can share a salesforceName, so the label says which one was picked
+    const onValueUpdate = React.useCallback(
+        (_: string, {label}: {label: string}) =>
+            setValue(options.find((opt) => opt.displayName === label) as Option),
+        [options, setValue]
+    );
 
     return (
         <DropdownSelect
@@ -31,14 +39,14 @@ export function RoleDropdown({
             required
             options={optionsAsOptions}
             placeholder={formatMessage({id: 'selector.select-one'})}
-            onValueUpdate={setValue}
+            onValueUpdate={onValueUpdate}
         />
     );
 }
 
 type Props = {
-    value: string;
-    setValue: (v: string) => void;
+    value?: Option;
+    setValue: (role: Option) => void;
     hidden?: boolean;
     children: React.ReactNode[];
 };
@@ -53,6 +61,7 @@ function RoleSelector({
     data: Option[];
 } & Props) {
     const [studentContent, facultyContent] = children;
+    const role = value?.salesforceName;
 
     return (
         <div className="role-selector">
@@ -65,8 +74,8 @@ function RoleSelector({
                     <RoleDropdown options={options} setValue={setValue} />
                 </label>
             </form>
-            {value === 'Student' && studentContent}
-            {!['', undefined, 'Student'].includes(value) && facultyContent}
+            {role === 'Student' && studentContent}
+            {!['', undefined, 'Student'].includes(role) && facultyContent}
         </div>
     );
 }
