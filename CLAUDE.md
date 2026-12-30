@@ -85,6 +85,10 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   To measure it, use `popup-one-tap`: it is the nudge placement on views and clicks, and `from=popup-one-tap` in
   `Adoption__c.Tracking_Parameters__c`. `from=popup` there means the popup's link to the full form. PostHog gets
   `renewal_submitted` when the post finishes; `/renewal-form` doesn't send it.
+- The book page's two "let us know" buttons (`pages/details/common/let-us-know/`) read `data.adoption` and the
+  segments. An instructor with this book on record sees a thank-you, or a link to `/renewal-form` when this year
+  isn't confirmed. Where their school has Assignable, they don't use it yet and the book is in it, the sign-up
+  button points to `/assignable`. sfapi's book names match the CMS `salesforce_abbreviation`.
 - Guardrail: personalization data never goes on `window`, in `dataLayer`, GTM or Sentry, or in storage
   other than the segments above. GTM tags and CMS embeds can read anything global. The one exception is
   PostHog: `components/shell/posthog-identity.tsx` identifies a logged-in visitor by uuid and sets

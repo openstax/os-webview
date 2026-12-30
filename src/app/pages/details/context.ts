@@ -77,6 +77,7 @@ export type ContextValues = GetThisTitleModel & {
     printSoftcoverIsbn13: string;
     digitalIsbn10?: string;
     digitalIsbn13: string;
+    assignableBook?: boolean;
     assignableIsbn10?: null;
     assignableIsbn13?: string | null;
     lastUpdatedWeb?: string;
