@@ -172,7 +172,7 @@ function useCombobox(field: SchoolField) {
     };
     const onFocus = () => {
         preconnectToSfapi();
-        if (field.isOffering && field.value === '') {
+        if (field.value === '') {
             setIsOpen(true);
         }
     };
