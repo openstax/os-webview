@@ -4,6 +4,7 @@ import fetchBooks from '~/models/books';
 import {filterLiveBooks, SalesforceBook} from '~/helpers/books';
 import {useNavigate, NavigateFunction, useLocation} from 'react-router-dom';
 import usePortalContext from '~/contexts/portal';
+import {useFormDestination, FormName} from './use-form-destination';
 
 // The book list only supplies the "back to" slug, so a failed lookup
 // must not keep the user on the form they just submitted.
@@ -26,18 +27,20 @@ async function backToSlug(preselectedTitle: string) {
 
 function afterFormSubmit(
     navigate: NavigateFunction,
-    linkPrefix: string,
+    destination: string,
     preselectedTitle: string,
-    selectedBooks: SalesforceBook[]
+    {selectedBooks, conditions}: {selectedBooks: SalesforceBook[]; conditions: string[]}
 ) {
     backToSlug(preselectedTitle).then((slug) => {
         /* Send to Tech Scout with books pre-selected -- Language removed */
         const scoutBooks = selectedBooks.map((sfBook) => sfBook.value.replace(/ *\[.*/, ''));
 
-        navigate(`${linkPrefix}/partners`, {
+        navigate(destination, {
             state: {
                 confirmation: true,
                 book: scoutBooks,
+                bookTitles: selectedBooks.map(({text}) => text),
+                conditions,
                 slug
             }
         });
@@ -50,19 +53,24 @@ export function useFirstSearchArgument() {
     return decodeURIComponent(search.substring(1).replace(/&.*/, ''));
 }
 
-export function useAfterSubmit(selectedBooksRef: React.MutableRefObject<SalesforceBook[]>) {
+export function useAfterSubmit(
+    selectedBooksRef: React.MutableRefObject<SalesforceBook[]>,
+    form: FormName,
+    conditionsRef: React.MutableRefObject<string[]>
+) {
     const navigate = useNavigate();
-    const {linkPrefix} = usePortalContext();
+    const {hrefInPortal} = usePortalContext();
     const preselectedTitle = useFirstSearchArgument();
+    const destinationFor = useFormDestination(form);
 
     return React.useCallback(
         () =>
             afterFormSubmit(
                 navigate,
-                linkPrefix,
+                hrefInPortal(destinationFor(conditionsRef.current)),
                 preselectedTitle,
-                selectedBooksRef.current
+                {selectedBooks: selectedBooksRef.current, conditions: conditionsRef.current}
             ),
-        [navigate, linkPrefix, selectedBooksRef, preselectedTitle]
+        [navigate, hrefInPortal, destinationFor, selectedBooksRef, conditionsRef, preselectedTitle]
     );
 }

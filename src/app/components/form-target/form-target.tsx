@@ -7,12 +7,18 @@ export default function useFormTarget(afterSubmit?: () => void) {
 
     submittingRef.current = submitting;
 
+    // A new FormTarget would replace the iframe and lose a response in flight,
+    // so a changed callback must not redefine it
+    const afterSubmitRef = React.useRef(afterSubmit);
+
+    afterSubmitRef.current = afterSubmit;
+
     const onLoad = React.useCallback(() => {
         if (submittingRef.current) {
             setSubmitting(false);
-            afterSubmit?.();
+            afterSubmitRef.current?.();
         }
-    }, [afterSubmit]);
+    }, []);
     const FormTarget = React.useCallback(
         ({id = 'form-target'}) => (
             <iframe

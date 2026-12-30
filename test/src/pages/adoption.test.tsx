@@ -1,17 +1,20 @@
 import React from 'react';
-import {render, screen} from '@testing-library/preact';
+import {render, screen, fireEvent} from '@testing-library/preact';
+import {useLocation} from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import AdoptionForm from '~/pages/adoption/adoption';
 import MemoryRouter from '~/../../test/helpers/future-memory-router';
 import {MainClassContextProvider} from '~/contexts/main-class';
 import {SharedDataContextProvider} from '~/contexts/shared-data';
 import {LanguageContextProvider} from '~/contexts/language';
+import {PortalContextProvider} from '~/contexts/portal';
 import {UserContextProvider} from '~/contexts/user';
 import * as UM from '~/models/usermodel';
 import * as PostHog from '~/helpers/posthog';
 import * as CI from '~/components/contact-info/contact-info';
 import * as Renewals from '~/models/renewals';
 import userModel from '~/../../test/src/data/userModel';
+import {getSubmittedContact, forgetSubmittedContact} from '~/models/submitted-contact';
 
 jest.mock('~/helpers/use-document-head', () => ({
     __esModule: true,
@@ -20,6 +23,10 @@ jest.mock('~/helpers/use-document-head', () => ({
 }));
 
 jest.spyOn(CI, 'default').mockReturnValue(<h1>Contact info</h1>);
+
+function NavigationState() {
+    return <output>{JSON.stringify(useLocation().state)}</output>;
+}
 
 describe('adoption-form', () => {
     const saveWarn = console.warn;
@@ -120,20 +127,23 @@ describe('adoption-form logged-in flow', () => {
     it('renders CMS header and single-page form', async () => {
         render(
             <LanguageContextProvider>
-                <SharedDataContextProvider>
-                    <UserContextProvider>
-                        <MemoryRouter
-                            initialEntries={[
-                                '/details/books/college-algebra',
-                                '/adoption'
-                            ]}
-                        >
-                            <MainClassContextProvider>
-                                <AdoptionForm />
-                            </MainClassContextProvider>
-                        </MemoryRouter>
-                    </UserContextProvider>
-                </SharedDataContextProvider>
+                <PortalContextProvider>
+                    <SharedDataContextProvider>
+                        <UserContextProvider>
+                            <MemoryRouter
+                                initialEntries={[
+                                    '/details/books/college-algebra',
+                                    '/adoption'
+                                ]}
+                            >
+                                <MainClassContextProvider>
+                                    <AdoptionForm />
+                                    <NavigationState />
+                                </MainClassContextProvider>
+                            </MemoryRouter>
+                        </UserContextProvider>
+                    </SharedDataContextProvider>
+                </PortalContextProvider>
             </LanguageContextProvider>
         );
 
@@ -179,13 +189,19 @@ describe('adoption-form logged-in flow', () => {
         );
 
         console.error = jest.fn();
+        forgetSubmittedContact();
         await user.click(screen.getByRole('button', {name: 'Submit'}));
+        expect(getSubmittedContact()).toMatchObject({first_name: 'Roy', last_name: 'Johnson'});
         expect(console.error).toHaveBeenCalledWith(
             expect.stringContaining(
                 'Not implemented: HTMLFormElement.prototype.submit'
             ),
             undefined
         );
+
+        // The iframe loading moves on, carrying what the form answered
+        fireEvent.load(document.getElementById('form-target') as HTMLIFrameElement);
+        await screen.findByText(/"conditions":\["level:higher_ed"/);
     });
 });
 describe('adoption-form subject interest', () => {

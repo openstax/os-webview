@@ -7,9 +7,11 @@ import MemoryRouter from '~/../../test/helpers/future-memory-router';
 import {MainClassContextProvider} from '~/contexts/main-class';
 import {SharedDataContextProvider} from '~/contexts/shared-data';
 import {LanguageContextProvider} from '~/contexts/language';
+import {PortalContextProvider} from '~/contexts/portal';
 import * as CI from '~/components/contact-info/contact-info';
 import * as DH from '~/helpers/use-document-head';
 import * as PostHog from '~/helpers/posthog';
+import {getSubmittedContact, forgetSubmittedContact} from '~/models/submitted-contact';
 
 jest.spyOn(CI, 'default').mockReturnValue(<h1>Contact info</h1>);
 jest.spyOn(DH, 'default').mockReturnValue();
@@ -23,19 +25,21 @@ function Path() {
 function Component() {
     return (
         <LanguageContextProvider>
-            <SharedDataContextProvider>
-                <MemoryRouter
-                    initialEntries={[
-                        '/details/books/college-algebra',
-                        '/adoption'
-                    ]}
-                >
-                    <MainClassContextProvider>
-                        <InterestPage />
-                        <Path />
-                    </MainClassContextProvider>
-                </MemoryRouter>
-            </SharedDataContextProvider>
+            <PortalContextProvider>
+                <SharedDataContextProvider>
+                    <MemoryRouter
+                        initialEntries={[
+                            '/details/books/college-algebra',
+                            '/adoption'
+                        ]}
+                    >
+                        <MainClassContextProvider>
+                            <InterestPage />
+                            <Path />
+                        </MainClassContextProvider>
+                    </MemoryRouter>
+                </SharedDataContextProvider>
+            </PortalContextProvider>
         </LanguageContextProvider>
     );
 }
@@ -77,8 +81,10 @@ describe('interest form', () => {
 
         await user.click(screen.getByRole('checkbox', {name: 'Web search'}));
         await user.click(screen.getByRole('checkbox', {name: 'Email'}));
+        forgetSubmittedContact();
         await user.click(screen.getByRole('button', {name: 'Submit'}));
         expect(submit).toHaveBeenCalled();
+        expect(getSubmittedContact()).toHaveProperty('first_name');
         submit.mockRestore();
 
         // The hidden iframe loading is what tells the form the submission went through

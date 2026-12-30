@@ -3,6 +3,7 @@ import React from 'react';
 import * as blocks from '@openstax/flex-page-renderer/blocks/index';
 import {findByType} from '@openstax/flex-page-renderer/utils';
 import RawHTML from '~/components/jsx-helpers/raw-html';
+import {conditionSlugs, hasActiveCondition} from '~/helpers/conditions';
 import {FAQBlock} from './blocks/FAQBlock';
 import {BookListBlock} from './blocks/BookListBlock';
 import {tableBlockEntry} from './blocks/TableResourceLinksBlock';
@@ -48,25 +49,12 @@ function getConditionConfig(data: {value?: unknown}): RenderingConditionConfig |
     return undefined;
 }
 
-function conditionSlugs(condition: string | undefined): string[] {
-    if (!condition) {
-        return [];
-    }
-    return condition
-        .split(',')
-        .map((slug) => slug.trim())
-        .filter((slug) => slug.length > 0);
-}
-
 // SectionBlock, HeroBlock and CTABlock run this same check internally, so they
 // are gated twice; both read the same field the same way and always agree.
 function matchesCondition(config: RenderingConditionConfig | undefined, activeConditions: string[] | undefined) {
     const slugs = conditionSlugs(findByType(config, 'rendering_condition')?.value);
 
-    if (slugs.length === 0) {
-        return true;
-    }
-    return slugs.some((slug) => activeConditions?.includes(slug));
+    return slugs.length === 0 || hasActiveCondition(slugs, activeConditions);
 }
 
 type GatedBlockProps = {data: {value?: unknown}; activeConditions?: string[]} & Record<string, unknown>;
