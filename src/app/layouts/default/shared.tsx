@@ -3,6 +3,7 @@ import {useLocation} from 'react-router-dom';
 import {enroll} from '@openstax/experiments';
 import cmsFetch from '~/helpers/cms-fetch';
 import useAudienceConditions from '~/helpers/use-audience-conditions';
+import usePersonalization from '~/contexts/personalization';
 import {useDataFromPromise} from '~/helpers/page-data-utils';
 import PutAway from '~/components/put-away/put-away';
 import './shared.scss';
@@ -127,11 +128,20 @@ function bannersForAudience(banners: BannerInfo[], active: string[] | undefined)
     return matching.length > 0 ? matching : banners.filter(({audience}) => !audience);
 }
 
+// Segments kept from an earlier page can change when the fresh response arrives, which
+// would swap the banner. Only a response has `generated_at`.
+function useSettledAudience() {
+    const {status, data} = usePersonalization();
+    const active = useAudienceConditions();
+
+    return status === 'ready' && !data?.generated_at ? undefined : active;
+}
+
 export function useFilteredBanners(
     bannerConfigs: BannerInfo[] | null | undefined
 ): BannerInfo[] {
     const {pathname} = useLocation();
-    const active = useAudienceConditions();
+    const active = useSettledAudience();
 
     return React.useMemo(() => {
         if (!bannerConfigs?.length) {

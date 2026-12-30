@@ -1,6 +1,7 @@
 import React from 'react';
 import {render, screen} from '@testing-library/preact';
 import '@testing-library/jest-dom';
+import * as PC from '~/contexts/personalization';
 import MemoryRouter from '~/../../test/helpers/future-memory-router';
 import {
     useFilteredBanners,
@@ -150,6 +151,19 @@ describe('useFilteredBanners', () => {
 
         it('shows the general one to other visitors', () => {
             expect(filterNamesAt('/subjects', banners)).toBe('Everyone');
+        });
+
+        it('waits for the fresh response when the audience is a stored one', () => {
+            const stored = {v: 1 as const, audience: 'instructor' as const, segments: ['adopter:lapsed']};
+            const context = {status: 'ready' as const, has: () => false};
+            const spy = jest.spyOn(PC, 'default').mockReturnValue({...context, data: stored});
+
+            mockAudience.mockReturnValue(stored.segments);
+            expect(filterNamesAt('/subjects', banners)).toBe('');
+            // eslint-disable-next-line camelcase
+            spy.mockReturnValue({...context, data: {...stored, generated_at: '2026-12-30T00:00:00Z'}});
+            expect(filterNamesAt('/subjects', banners)).toBe('Lapsed');
+            spy.mockRestore();
         });
 
         it('waits for the audience only on pages where it matters', () => {
