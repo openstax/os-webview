@@ -5,13 +5,14 @@ import FormSelect from '~/components/form-select/form-select';
 import FormRadioGroup from '~/components/form-radiogroup/form-radiogroup';
 import {
     schoolTypeValues,
+    useSchoolsForEmail,
     type SchoolSuggestion as School
 } from '~/models/use-school-suggestion-list';
 import {useIntl, FormattedMessage} from 'react-intl';
 import './school-selector.scss';
 
-export default function SchoolSelector({initialValue = ''}) {
-    const field = useSchoolField(initialValue);
+export default function SchoolSelector({initialValue = '', email = ''}) {
+    const field = useSchoolField(initialValue, useSchoolsForEmail(initialValue ? '' : email));
     const {selectedSchool, isUnlisted, status} = field;
     const {formatMessage} = useIntl();
 

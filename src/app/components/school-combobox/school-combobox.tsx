@@ -12,16 +12,19 @@ const UNLISTED = 'unlisted';
 
 type Item = SchoolSuggestion | typeof UNLISTED;
 
-function useItems({schools, status}: SchoolField) {
+function useItems({schools, status, isOffering}: SchoolField) {
     return React.useMemo<Item[]>(
-        () => ['ready', 'error'].includes(status) ? [...schools, UNLISTED] : schools,
-        [schools, status]
+        () => !isOffering && ['ready', 'error'].includes(status) ? [...schools, UNLISTED] : schools,
+        [schools, status, isOffering]
     );
 }
 
-function useStatusMessage({schools, status, isTruncated}: SchoolField) {
+function useStatusMessage({schools, status, isTruncated, isOffering}: SchoolField) {
     const {formatMessage} = useIntl();
 
+    if (isOffering) {
+        return formatMessage({id: 'school-search.from-email'});
+    }
     if (status === 'ready' && schools.length > 0) {
         return isTruncated ? formatMessage({id: 'school-search.truncated'}) : '';
     }
@@ -123,7 +126,7 @@ function useCombobox(field: SchoolField) {
         cancel: close,
         searchable: false
     });
-    const isExpanded = isOpen && field.value.trim() !== '';
+    const isExpanded = isOpen && (field.isOffering || field.value.trim() !== '');
 
     // Before the next key press, so Enter cannot act on a row that is gone
     React.useLayoutEffect(() => setActiveIndex(-1), [items, setActiveIndex]);
@@ -167,6 +170,12 @@ function useCombobox(field: SchoolField) {
         setActiveIndex(-1);
         setIsOpen(true);
     };
+    const onFocus = () => {
+        preconnectToSfapi();
+        if (field.isOffering && field.value === '') {
+            setIsOpen(true);
+        }
+    };
     const onBlur = ({target}: React.FocusEvent<HTMLInputElement>) => {
         // Switching windows blurs the input but leaves it the active element
         if (document.activeElement !== target) {
@@ -177,7 +186,7 @@ function useCombobox(field: SchoolField) {
 
     return {
         items, isExpanded, activeIndex, setActiveIndex, accept,
-        inputHandlers: {onKeyDown, onChange, onBlur, onFocus: preconnectToSfapi}
+        inputHandlers: {onKeyDown, onChange, onBlur, onFocus}
     };
 }
 
@@ -239,6 +248,8 @@ export default function SchoolCombobox({
     const ref = React.useRef<HTMLInputElement>(null);
     const combobox = useCombobox(field);
     const {isExpanded, activeIndex, inputHandlers} = combobox;
+    const {formatMessage} = useIntl();
+    const noteId = `${id}-note`;
     const validationMessage = useValidationMessage(field, ref);
 
     useMainSticky();
@@ -259,12 +270,16 @@ export default function SchoolCombobox({
                     aria-autocomplete="list"
                     aria-expanded={isExpanded}
                     aria-controls={listId}
+                    aria-describedby={noteId}
                     aria-activedescendant={
                         isExpanded && activeIndex > -1 ? `${listId}-${activeIndex}` : undefined
                     }
                     value={field.value}
                     {...inputHandlers}
                 />
+                <div className="school-note" id={noteId} aria-live="polite">
+                    {field.isPrefilled && formatMessage({id: 'school-search.prefilled'})}
+                </div>
                 <div className="invalid-message">{validationMessage}</div>
                 <SchoolList {...{field, combobox, label}} id={listId} />
             </div>

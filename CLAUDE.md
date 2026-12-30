@@ -139,6 +139,9 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   network failure is `error`, and only the network failure is reported to Sentry. There is no CMS
   fallback. sfapi adds `total_school_enrollment` for openstax.org origins; it becomes a string for the form's
   hidden field, or empty. The separatemap page still uses the CMS schools endpoint through `query-schools.ts`.
+- `ContactInfo` forms (adoption, interest, gated blog) look up the visitor's school from their email domain with
+  sfapi `GET /schools?domain=` (`useSchoolsForEmail`). One match fills the field in, several are listed on focus, and
+  none, a failure or 50 or more changes nothing. Only the domain is ever sent, never the address.
 - Every form with a school field uses `src/app/components/school-combobox/`: interest, adoption and gated
   blog content (through `ContactInfo`), the thank-you note, and the partner info request. The "We don't have
   that school" questions open only after the visitor leaves the field or picks "Not in the list?", and never

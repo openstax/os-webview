@@ -20,6 +20,12 @@
         text-align: left;
     }
 
+    .school-note:not(:empty) {
+        @include set-font(helper-label);
+
+        margin-top: 0.5rem;
+    }
+
     .search-status:not(:empty) {
         padding: 0.75rem 1rem;
     }

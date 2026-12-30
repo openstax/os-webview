@@ -80,9 +80,17 @@ function renewalStatus() {
     };
 }
 
+const schoolsByDomain: Record<string, typeof schools> = {
+    'state.example.edu': [schools[0]],
+    'district.example.edu': [schools[1], schools[2]]
+};
+
 function matchingSchools(query: URLSearchParams) {
+    const domain = query.get('domain');
     const name = (query.get('name') ?? '').toLowerCase();
-    const matches = schools.filter((s) => s.name.toLowerCase().includes(name));
+    const matches = domain
+        ? schoolsByDomain[domain] ?? []
+        : schools.filter((s) => s.name.toLowerCase().includes(name));
 
     return matches.length > 0
         ? {schools: matches}
