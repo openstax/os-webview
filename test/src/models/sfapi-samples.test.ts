@@ -55,6 +55,15 @@ describe('models/sfapi-samples', () => {
         expect(sampleResponse('schools?name=zzz')).toMatchObject({code: 404});
         expect(sampleResponse('schools')).toMatchObject({schools: expect.any(Array)});
     });
+    it.each([
+        ['state.example.edu', 1],
+        ['district.example.edu', 2]
+    ])('finds the schools at %s', (domain, count) => {
+        expect(sampleResponse(`schools?domain=${domain}`)).toMatchObject({
+            schools: Array.from({length: count}, () => expect.any(Object))
+        });
+        expect(sampleResponse('schools?domain=gmail.com')).toMatchObject({code: 404});
+    });
     it('gives impact numbers for any book', () => {
         expect(sampleResponse('impact/books?name=College%20Algebra')).toMatchObject({
             books: [{name: 'College Algebra', adoptions: expect.any(Number)}]

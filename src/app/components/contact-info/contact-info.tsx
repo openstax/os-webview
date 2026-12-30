@@ -16,6 +16,7 @@ export default function ContactInfo({
     const lastName = userModel?.last_name ?? '';
     const email = userModel?.email ?? '';
     const school = userModel?.accountsModel?.school_name;
+    const [typedEmail, setTypedEmail] = React.useState<string>();
     const {pathname} = useLocation();
     const phoneRequired = !pathname.endsWith('adoption');
 
@@ -53,7 +54,8 @@ export default function ContactInfo({
                     required: true,
                     autoComplete: 'email',
                     maxLength: 64,
-                    value: email
+                    value: email,
+                    onChange: ({target}) => setTypedEmail(target.value)
                 }}
                 key={email}
             />
@@ -69,7 +71,7 @@ export default function ContactInfo({
                     pattern: '[^a-zA-Z]{9,20}'
                 }}
             />
-            <SchoolSelector key={school} initialValue={school} />
+            <SchoolSelector key={school} initialValue={school} email={typedEmail ?? email} />
             {children}
         </div>
     );

@@ -17,6 +17,7 @@ export const MINIMUM_QUERY_LENGTH = 3;
 // sfapi returns at most this many schools and does not say when it left some out
 const SFAPI_RESULT_LIMIT = 50;
 const DEBOUNCE_MS = 200;
+const EMAIL_DEBOUNCE_MS = 500;
 
 export type SchoolSuggestion = {
     id: string;
@@ -76,10 +77,10 @@ function reportFailure() {
 
 // Null means the search did not run (network failure, throttling), so nothing
 // can be concluded about whether the school exists.
-async function fetchSchools(query: string): Promise<SchoolSuggestion[] | null> {
+async function fetchSchools(by: 'name' | 'domain', query: string): Promise<SchoolSuggestion[] | null> {
     const body: SFSchoolsResponse | null = await sfApiFetch(
         'schools',
-        `?name=${encodeURIComponent(query)}`
+        `?${by}=${encodeURIComponent(query)}`
     );
 
     if (body === null) {
@@ -126,6 +127,40 @@ function statusOf(
     return isFailed ? 'error' : 'loading';
 }
 
+function domainOf(email: string) {
+    return (/@([^@\s]+\.[^@\s.]{2,})$/).exec(email.trim().toLowerCase())?.[1] ?? '';
+}
+
+const NO_SCHOOLS: SchoolSuggestion[] = [];
+
+// The schools the visitor may belong to, going by their email address. Only the
+// domain is sent. Too many to list is no help, so that counts as none.
+export function useSchoolsForEmail(email: string) {
+    const domain = domainOf(email);
+    const [answer, setAnswer] = useState({domain: '', schools: NO_SCHOOLS});
+
+    useEffect(() => {
+        if (!domain) {
+            return undefined;
+        }
+        let isCurrent = true;
+        const timer = window.setTimeout(async () => {
+            const schools = await fetchSchools('domain', domain) ?? NO_SCHOOLS;
+
+            if (isCurrent) {
+                setAnswer({domain, schools: schools.length < SFAPI_RESULT_LIMIT ? schools : NO_SCHOOLS});
+            }
+        }, EMAIL_DEBOUNCE_MS);
+
+        return () => {
+            isCurrent = false;
+            window.clearTimeout(timer);
+        };
+    }, [domain]);
+
+    return answer.domain === domain ? answer.schools : NO_SCHOOLS;
+}
+
 export default function useMatchingSchools(value: string) {
     const query = value.trim().toLowerCase();
     const isSearchable = query.length >= MINIMUM_QUERY_LENGTH;
@@ -141,7 +176,7 @@ export default function useMatchingSchools(value: string) {
         }
         let isCurrent = true;
         const timer = window.setTimeout(async () => {
-            const schools = await fetchSchools(query);
+            const schools = await fetchSchools('name', query);
 
             if (schools) {
                 const isTruncated = schools.length >= SFAPI_RESULT_LIMIT;

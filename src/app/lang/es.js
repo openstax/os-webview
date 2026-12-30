@@ -48,6 +48,8 @@ export default {
     'school-search.failed': 'La búsqueda de escuelas no funciona en este momento',
     'school-search.truncated': 'Se muestran los primeros resultados. Sigue escribiendo para reducir la lista.',
     'school-search.use-typed': '¿No está en la lista? Usa “{name}”',
+    'school-search.from-email': 'Escuelas que coinciden con tu correo. Escribe para buscar otra.',
+    'school-search.prefilled': 'La encontramos por tu correo. Cámbiala si no es tu escuela.',
     'school-search.choose': 'Elige tu escuela de la lista o usa el nombre que escribiste',
     'contact-info.school-type-label': '¿Qué tipo de escuela es??',
     'contact-info.school-location-label': '¿Está ubicado en los Estados Unidos?',

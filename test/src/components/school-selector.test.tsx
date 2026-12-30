@@ -1,5 +1,5 @@
 import React from 'react';
-import {render, screen, waitFor, fireEvent} from '@testing-library/preact';
+import {act, render, screen, waitFor, fireEvent} from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import SchoolSelector from '~/components/school-selector/school-selector';
@@ -232,6 +232,107 @@ describe('school-selector', () => {
         await user.keyboard('{Enter}');
         expect(onSubmit).not.toHaveBeenCalled();
         await screen.findByText(notFound);
+    });
+
+    describe('with an email address', () => {
+        function renderWithEmail(email: string, found: object[], initialValue?: string) {
+            sfApiFetch.mockImplementation(async (type: string, specifier: string) =>
+                specifier.startsWith('?domain=') ? {schools: found} : searchSchools(type, specifier)
+            );
+            const ui = (address: string) => (
+                <LanguageContextProvider>
+                    <SchoolSelector initialValue={initialValue} email={address} />
+                </LanguageContextProvider>
+            );
+            const {rerender} = render(ui(email));
+
+            return {
+                input: screen.getByRole<HTMLInputElement>('combobox', {name: 'School name'}),
+                changeEmail: (address: string) => rerender(ui(address))
+            };
+        }
+        const prefilled = /We found this from your email/;
+
+        it('fills in the only school at that domain, and sends no more than the domain', async () => {
+            const {input} = renderWithEmail('Pat@Rice.edu ', [schools[2]]);
+
+            await waitFor(() => expect(input.value).toBe('Rice University'));
+            screen.getByText(prefilled);
+            expect(hiddenValue('school_type')).toBe('College/University (4)');
+            expect(input.validity.valid).toBe(true);
+            expect(sfApiFetch.mock.calls).toEqual([['schools', '?domain=rice.edu']]);
+        });
+
+        it('lets the visitor replace the school it filled in', async () => {
+            const {input} = renderWithEmail('pat@rice.edu', [schools[2]]);
+
+            await waitFor(() => expect(input.value).toBe('Rice University'));
+            await user.clear(input);
+            expect(input.value).toBe('');
+            expect(hiddenValue('school_type')).toBeUndefined();
+            expect(screen.queryByText(prefilled)).toBeNull();
+            await user.type(input, 'rice high');
+            await user.click(await screen.findByRole('option', {name: /Altair/}));
+            expect(hiddenValue('school_type')).toBe('High School');
+        });
+
+        it('takes the school back out when the email changes to one it does not know', async () => {
+            const {input, changeEmail} = renderWithEmail('pat@rice.edu', [schools[2]]);
+
+            await waitFor(() => expect(input.value).toBe('Rice University'));
+            changeEmail('pat@');
+            await waitFor(() => expect(input.value).toBe(''));
+        });
+
+        it('ignores an answer about an email that has since changed', async () => {
+            let answer: (response: object) => void = jest.fn();
+            const {input, changeEmail} = renderWithEmail('pat@rice.edu', []);
+
+            sfApiFetch.mockImplementation(() => new Promise((resolve) => {
+                answer = resolve;
+            }));
+            await waitFor(() => expect(sfApiFetch).toHaveBeenCalled());
+            changeEmail('pat@');
+            await act(async () => answer({schools: [schools[2]]}));
+            changeEmail('pat@rice.edu');
+            expect(input.value).toBe('');
+        });
+
+        it('offers several schools on focus, without choosing for the visitor', async () => {
+            const {input} = renderWithEmail('pat@rice.edu', schools);
+
+            await waitFor(() => expect(sfApiFetch).toHaveBeenCalled());
+            await user.click(document.body);
+            expect(input.value).toBe('');
+            await user.click(input);
+            await screen.findByRole('option', {name: /University/});
+            expect(screen.getByRole('status')).toHaveTextContent('Schools that match your email');
+            expect(screen.queryByRole('option', {name: /Not in the list/})).toBeNull();
+            await user.click(screen.getByRole('option', {name: /University/}));
+            expect(input.value).toBe('Rice University');
+            expect(screen.queryByText(prefilled)).toBeNull();
+        });
+
+        it('never touches a name that is already there', async () => {
+            const {input} = renderWithEmail('pat@rice.edu', [schools[2]], 'Rice High School');
+
+            await waitFor(() => expect(sfApiFetch).toHaveBeenCalledWith('schools', '?name=rice%20high%20school'));
+            expect(sfApiFetch).not.toHaveBeenCalledWith('schools', '?domain=rice.edu');
+            expect(input.value).toBe('Rice High School');
+        });
+
+        it.each([
+            ['the lookup fails', null],
+            ['there are too many to list', {schools: Array.from({length: 50}, () => schools[2])}]
+        ])('stays out of the way when %s', async (_, response) => {
+            const {input} = renderWithEmail('pat@rice.edu', []);
+
+            sfApiFetch.mockResolvedValue(response);
+            await waitFor(() => expect(sfApiFetch).toHaveBeenCalled());
+            await user.click(input);
+            expect(input.value).toBe('');
+            expect(screen.queryByRole('option')).toBeNull();
+        });
     });
 
     it('does not treat switching windows as leaving the field', async () => {

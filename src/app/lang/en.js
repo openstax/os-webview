@@ -48,6 +48,8 @@ export default {
     'school-search.failed': 'School search isn\'t working right now',
     'school-search.truncated': 'Showing the first matches. Keep typing to narrow the list.',
     'school-search.use-typed': 'Not in the list? Use “{name}”',
+    'school-search.from-email': 'Schools that match your email. Type to find another.',
+    'school-search.prefilled': 'We found this from your email. Change it if it’s not your school.',
     'school-search.choose': 'Choose your school from the list, or use the name you typed',
     'contact-info.school-type-label': 'What type of school is it?',
     'contact-info.school-location-label': 'Is it located in the United States?',
