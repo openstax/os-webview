@@ -1,5 +1,5 @@
 import {describe, it, expect} from '@jest/globals';
-import {formConditions, formConditionsFromState, submissionProperties} from '~/helpers/form-conditions';
+import {formConditions, formConditionsFromState, submissionProperties, withAnswers} from '~/helpers/form-conditions';
 import {salesforceTitles, type Book, type SalesforceBook} from '~/helpers/books';
 
 /* eslint-disable camelcase */
@@ -51,6 +51,15 @@ describe('form conditions', () => {
     it('flags any assignable selection', () => {
         expect(formConditions(form({}), books(false, true))).toEqual(['book:assignable']);
         expect(formConditions(form({}), books(false, undefined))).toEqual([]);
+    });
+
+    it.each([
+        [['role:instructor', 'level:higher_ed'], ['level:k12'], ['role:instructor', 'level:k12']],
+        [['role:instructor', 'level:higher_ed'], ['book:assignable'],
+            ['role:instructor', 'level:higher_ed', 'book:assignable']],
+        [undefined, ['level:k12'], ['level:k12']]
+    ])('adds to %j the answers %j', (audience, answered, expected) => {
+        expect(withAnswers(audience, answered)).toEqual(expected);
     });
 
     it('accepts only form slugs from state', () => {

@@ -8,6 +8,13 @@ import {
     BannerInfo
 } from '~/layouts/default/shared';
 
+const mockAudience = jest.fn<string[] | undefined, []>(() => ['role:anonymous']);
+
+jest.mock('~/helpers/use-audience-conditions', () => ({
+    __esModule: true,
+    default: () => mockAudience()
+}));
+
 jest.mock('@openstax/experiments', () => ({
     enroll: jest.fn(({variants}) => variants[0])
 }));
@@ -123,6 +130,33 @@ describe('useFilteredBanners', () => {
         /* eslint-enable camelcase */
 
         expect(filterNamesAt('/blog/post', banners)).toBe('A,B');
+    });
+
+    describe('with a banner aimed at an audience', () => {
+        /* eslint-disable camelcase */
+        const banners = [
+            makeBanner({name: 'Everyone', audience: ''}),
+            makeBanner({name: 'Lapsed', audience: 'adopter:lapsed', context_filter: 'subjects'})
+        ];
+        /* eslint-enable camelcase */
+
+        afterEach(() => mockAudience.mockReset().mockReturnValue(['role:anonymous']));
+
+        it('shows it to that audience in place of the general one', () => {
+            mockAudience.mockReturnValue(['role:instructor', 'adopter:lapsed']);
+            expect(filterNamesAt('/subjects', banners)).toBe('Lapsed');
+            expect(filterNamesAt('/blog', banners)).toBe('Everyone');
+        });
+
+        it('shows the general one to other visitors', () => {
+            expect(filterNamesAt('/subjects', banners)).toBe('Everyone');
+        });
+
+        it('waits for the audience only on pages where it matters', () => {
+            mockAudience.mockReturnValue(undefined);
+            expect(filterNamesAt('/subjects', banners)).toBe('');
+            expect(filterNamesAt('/blog', banners)).toBe('Everyone');
+        });
     });
 });
 
