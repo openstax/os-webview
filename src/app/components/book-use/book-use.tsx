@@ -22,8 +22,9 @@ function useAnswers() {
     return [answers, answer] as const;
 }
 
-function HowUsing({book, setHowUsing}: {
+function HowUsing({book, tense, setHowUsing}: {
     book: SalesforceBook;
+    tense: ReportYear['tense'];
     setHowUsing: (book: string, howUsing: string) => void;
 }) {
     const {formatMessage} = useIntl();
@@ -32,6 +33,11 @@ function HowUsing({book, setHowUsing}: {
         (value: string) => setHowUsing(book.value, value),
         [book, setHowUsing]
     );
+    const label = {
+        past: formatMessage({id: 'how-using.usage-label.past'}),
+        current: formatMessage({id: 'how-using.usage-label.current'}),
+        next: formatMessage({id: 'how-using.usage-label.next'})
+    }[tense];
     const options = React.useMemo(() => {
         const labels = {
             core: formatMessage({id: 'how-using.core'}),
@@ -50,7 +56,7 @@ function HowUsing({book, setHowUsing}: {
     return (
         <FormSelect
             name={`hufs_${book.text}`}
-            label={formatMessage({id: 'how-using.usage-label'})}
+            label={label}
             options={options}
             selectAttributes={{
                 name: `hu_${book.text}`,
@@ -170,7 +176,7 @@ function BookCard({book, tense, count, lastCount, setCount, setHowUsing}: {
                     setCount={(value) => setCount(book.value, value)}
                 />
                 {setHowUsing && (
-                    <HowUsing book={book} setHowUsing={setHowUsing} />
+                    <HowUsing book={book} tense={tense} setHowUsing={setHowUsing} />
                 )}
             </div>
         </div>

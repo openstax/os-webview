@@ -94,7 +94,7 @@ describe('details/let-us-know', () => {
 
         test('thanks them for this year\'s adoption instead of asking', () => {
             renderFor({});
-            screen.getByText('You told us you’re using this book in 2026–27. Thank you!');
+            screen.getByText('We have you down for this book in 2026–27. Thank you!');
             expect(hrefs()).toEqual(['/interest?Physics']);
         });
         test.each(['renewal_due', 'lapsed'] as const)('asks them to renew when %s', (state) => {
