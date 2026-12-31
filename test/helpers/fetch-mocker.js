@@ -89,6 +89,7 @@ global.fetch = jest.fn().mockImplementation((...args) => {
     const isSfapiSchools = (/api\/v1\/schools/).test(args[0]);
     const isSearchCollection = args[0].includes('/search/?collection=');
     const isSearchSubject = args[0].includes('/search/?subjects=');
+    const isSearchV2 = args[0].includes('/search/v2/');
     const isSfapiImpact = (/api\/v1\/impact\/books/).test(args[0]);
     const isSubjects = (/snippets\/subjects/).test(args[0]);
     const isSubjectPage = args[0].includes('pages/subjects');
@@ -197,6 +198,20 @@ global.fetch = jest.fn().mockImplementation((...args) => {
                 payload = searchCollection;
             } else if (isSearchSubject) {
                 payload = searchSubject;
+            } else if (isSearchV2) {
+                payload = {
+                    query: '',
+                    sources: {
+                        news: {
+                            page: 1,
+                            page_size: 10, // eslint-disable-line camelcase
+                            total: 0,
+                            next: null,
+                            previous: null,
+                            results: []
+                        }
+                    }
+                };
             } else if (isSfapiImpact) {
                 payload = {books: []};
             } else if (isImage || isRedirectLookup) {
