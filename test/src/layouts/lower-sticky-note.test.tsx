@@ -5,6 +5,7 @@ import MemoryRouter from '~/../../test/helpers/future-memory-router';
 import * as S from '~/layouts/default/shared';
 import LowerStickyNote from '~/layouts/default/lower-sticky-note/lower-sticky-note';
 import userEvent from '@testing-library/user-event';
+import {Link} from 'react-router-dom';
 import bannerData from '~/../../test/src/data/sticky-data';
 import Cookies from 'js-cookie';
 import * as AC from '~/helpers/use-audience-conditions';
@@ -84,6 +85,59 @@ describe('lower-sticky-note', () => {
             unmount();
             show();
             screen.getByText('Donate');
+        });
+    });
+
+    describe('moving between pages that have their own banners', () => {
+        const [banner] = bannerData.bannerConfigs;
+        /* eslint-disable camelcase */
+        const donate = {...banner, name: 'Donate', context_filter: 'subjects'};
+        const renew = {
+            ...banner, id: 7, name: 'Renew', purpose: 'adoption' as const, context_filter: 'blog'
+        };
+        /* eslint-enable camelcase */
+
+        const showAt = (path: string) => {
+            jest.spyOn(S, 'useBannerData').mockReturnValue({
+                ...bannerData,
+                bannerConfigs: [donate, renew]
+            });
+            render(
+                <MemoryRouter initialEntries={[path]}>
+                    <LowerStickyNote />
+                    <Link to="/subjects">subjects</Link>
+                    <Link to="/blog">blog</Link>
+                </MemoryRouter>
+            );
+        };
+        const dismiss = () => user.click(screen.getByRole('button', {name: 'dismiss'}));
+        const goTo = (name: string) => user.click(screen.getByRole('link', {name}));
+
+        it('still shows the donation banner after another banner is closed', async () => {
+            showAt('/blog');
+            await dismiss();
+            await goTo('subjects');
+            screen.getByText('Donate');
+            expect(Cookies.get('lower-sticky-note-closed')).toBeUndefined();
+        });
+
+        it('still shows another banner after the donation banner is closed', async () => {
+            showAt('/subjects');
+            await dismiss();
+            await goTo('blog');
+            screen.getByText('Renew');
+            expect(Cookies.get('lower-sticky-note-closed-7')).toBeUndefined();
+        });
+
+        it('keeps each closed banner closed', async () => {
+            showAt('/blog');
+            await dismiss();
+            await goTo('subjects');
+            await dismiss();
+            await goTo('blog');
+            expect(screen.queryByTestId('lsn')).toBeNull();
+            await goTo('subjects');
+            expect(screen.queryByTestId('lsn')).toBeNull();
         });
     });
 
