@@ -106,6 +106,15 @@ describe('adoption-questions', () => {
         expect(count.value).toBe('1200');
         expect(count.validity.valid).toBe(true);
     });
+    it.each([
+        [thisYear - 1, 'How did you use this book?'],
+        [thisYear, 'How are you using this book?'],
+        [thisYear + 1, 'How do you plan to use this book?']
+    ])('asks how the book is used in the tense of the year: %s', async (year, question) => {
+        renderQuestions({year, askHowUsing: true});
+        await pick('Biology', 'Biology 2e');
+        expect(screen.getAllByText(question).length).toBeGreaterThan(0);
+    });
     it('keeps a removed book removed', async () => {
         loggedIn({Books: [{name: 'Biology', students: 50}, {name: 'Precalc', students: 30}]});
         renderQuestions();
