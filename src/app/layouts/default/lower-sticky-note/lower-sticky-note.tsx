@@ -30,19 +30,17 @@ function useBannerToShow() {
 // The layout stays mounted from page to page, so what was closed is kept per banner.
 function useClosedBanners(bannerInfo: BannerInfo | null) {
     const [closedKeys, setClosedKeys] = React.useState<string[]>([]);
-    const key = bannerInfo && cookieKey(bannerInfo);
+    const key = bannerInfo ? cookieKey(bannerInfo) : '';
     const ClosePutAway = React.useCallback(() => {
         const close = () => {
-            if (key) {
-                Cookies.set(key, 'true', {expires: 7});
-                setClosedKeys((keys) => [...keys, key]);
-            }
+            Cookies.set(key, 'true', {expires: 7});
+            setClosedKeys((keys) => [...keys, key]);
         };
 
         return <PutAway onClick={close} />;
     }, [key]);
 
-    return [Boolean(key && closedKeys.includes(key)), ClosePutAway] as const;
+    return [closedKeys.includes(key), ClosePutAway] as const;
 }
 
 export default function LowerStickyNote() {
