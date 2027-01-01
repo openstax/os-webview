@@ -112,6 +112,19 @@ function bannerMatchesPath(banner: BannerInfo, pathname: string): boolean {
     return contextMatchers[banner.context_filter]?.(pathname) ?? false;
 }
 
+function scopeRank({context_filter: scope}: BannerInfo) {
+    if (scope === 'url_pattern') {
+        return 2;
+    }
+    return scope === 'all' ? 0 : 1;
+}
+
+function mostSpecific(banners: BannerInfo[]) {
+    const highest = Math.max(...banners.map(scopeRank));
+
+    return banners.filter((banner) => scopeRank(banner) === highest);
+}
+
 // A banner aimed at the visitor beats the ones for everyone. While the audience is
 // loading, a page with any aimed banner shows none, so that one never replaces another.
 function bannersForAudience(banners: BannerInfo[], active: string[] | undefined) {
@@ -148,10 +161,9 @@ export function useFilteredBanners(
             return [];
         }
 
-        return bannersForAudience(
-            bannerConfigs.filter((banner) => bannerMatchesPath(banner, pathname)),
-            active
-        );
+        const onThisPage = bannerConfigs.filter((banner) => bannerMatchesPath(banner, pathname));
+
+        return mostSpecific(bannersForAudience(onThisPage, active));
     }, [bannerConfigs, pathname, active]);
 }
 

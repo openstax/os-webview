@@ -121,16 +121,42 @@ describe('useFilteredBanners', () => {
         expect(filterNamesAt('/whatever', [makeBanner({context_filter: 'something-else'})])).toBe('');
     });
 
-    it('filters multiple banners simultaneously', () => {
+    it('leaves out banners for other pages', () => {
         /* eslint-disable camelcase */
         const banners = [
-            makeBanner({name: 'A', context_filter: 'all'}),
+            makeBanner({name: 'A', context_filter: 'blog'}),
             makeBanner({name: 'B', context_filter: 'blog'}),
             makeBanner({name: 'C', context_filter: 'subjects'})
         ];
         /* eslint-enable camelcase */
 
         expect(filterNamesAt('/blog/post', banners)).toBe('A,B');
+    });
+
+    describe('when banners of different scope match the page', () => {
+        /* eslint-disable camelcase */
+        const everywhere = makeBanner({name: 'Everywhere'});
+        const section = makeBanner({name: 'Section', context_filter: 'subjects'});
+        const page = makeBanner({name: 'Page', context_filter: 'url_pattern', url_pattern: '/subjects/math'});
+        /* eslint-enable camelcase */
+
+        it('keeps only the most specific', () => {
+            const banners = [everywhere, section, page];
+
+            expect(filterNamesAt('/subjects/math', banners)).toBe('Page');
+            expect(filterNamesAt('/subjects/science', banners)).toBe('Section');
+            expect(filterNamesAt('/blog', banners)).toBe('Everywhere');
+        });
+
+        it('keeps every banner of the same scope, so they can be A/B tested', () => {
+            expect(filterNamesAt('/subjects/math', [everywhere, page, {...page, name: 'Page B'}])).toBe('Page,Page B');
+        });
+
+        it('prefers a banner for the visitor over a more specific one for everyone', () => {
+            const aimed = {...everywhere, name: 'Aimed', audience: 'role:anonymous'};
+
+            expect(filterNamesAt('/subjects/math', [page, aimed])).toBe('Aimed');
+        });
     });
 
     describe('with a banner aimed at an audience', () => {

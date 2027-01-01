@@ -231,6 +231,8 @@ DOM to stop changing (20 seconds at most).
   file. A level answered on the adoption or interest form replaces it (`withAnswers` in `helpers/form-conditions.ts`).
 - Site banners take one of the same slugs in `audience` (`layouts/default/shared.tsx`). A banner aimed at the
   visitor beats the ones for everyone. While the audience is loading, a page that has an aimed banner shows none.
+  Of the banners left, the most specific wins: `url_pattern`, then a section (`subjects`, `book_details`, `blog`),
+  then `all`. Only banners of the same scope are picked between at random, as an A/B test.
   A banner's `purpose` (`donate`, `adoption`, `announcement`; missing means `donate`) is its analytics nudge type and
   sets its screen-reader label. Closing a donation banner hides all donation banners for 7 days; closing any other
   hides only that one, and the visitor gets the donation banner from the next page load.
