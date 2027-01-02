@@ -1,3 +1,6 @@
+// Salesforce closes the book's opportunity for this answer; it creates no adoption
+export const NOT_USING = 'Not using';
+
 export type ReportedBook = {
     // A Salesforce abbreviation; translations are named like `Precalc [Spanish]`
     value: string;

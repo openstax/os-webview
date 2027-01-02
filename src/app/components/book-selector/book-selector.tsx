@@ -272,6 +272,14 @@ function NoMatches({
     );
 }
 
+function BookRequired({met}: {met: boolean}) {
+    return (
+        <div className="invalid-message">
+            {met ? '' : 'Please select at least one book'}
+        </div>
+    );
+}
+
 const defaultIncludeFilter = () => true;
 
 type PropsFromOutside = {
@@ -283,6 +291,7 @@ type PropsFromOutside = {
     additionalInstructions?: string;
     includeFilter?: (b: SalesforceBook) => boolean;
     usedBooks?: UsedBook[];
+    optional?: boolean;
 };
 
 function useBookSearch(books: SalesforceBook[]) {
@@ -335,7 +344,8 @@ function BookSelector({
     limit,
     additionalInstructions,
     includeFilter = defaultIncludeFilter,
-    usedBooks
+    usedBooks,
+    optional = false
 }: {
     data: {books: Books};
 } & PropsFromOutside) {
@@ -362,8 +372,6 @@ function BookSelector({
         visibleGroups
     } = useBookSearch(books);
 
-    const validationMessage =
-        selectedBooks.length > 0 ? '' : 'Please select at least one book';
     const limitReached = limit !== undefined && selectedBooks.length >= limit;
 
     usePreselection(books, selectedBooks, toggleBook, usedBooks);
@@ -406,7 +414,7 @@ function BookSelector({
                     forceOpen={searching}
                 />
             ))}
-            <div className="invalid-message">{validationMessage}</div>
+            <BookRequired met={optional || selectedBooks.length > 0} />
         </div>
     );
 }

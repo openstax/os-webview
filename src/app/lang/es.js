@@ -77,8 +77,9 @@ export default {
     'book-use.students.next': '¿Aproximadamente cuántos estudiantes espera tener por semestre?',
     'book-use.last-count': 'Este es el número de su último informe. Cámbielo si ahora es diferente.',
     'book-use.not-using.past': 'No usé este libro',
-    'book-use.not-using.current': 'No estoy usando este libro',
-    'book-use.not-using.next': 'No pienso usar este libro',
+    'book-use.not-using.current': 'Ya no uso este libro',
+    'book-use.not-using.next': 'Ya no voy a usar este libro',
+    'book-use.dropped': 'Registraremos que ya no usa: {books}. Si es un error, seleccione el libro de nuevo.',
     'book-use.year-before': 'También usé {count, plural, one {este libro} other {estos libros}} en {year}',
     'book-use.year-before-hint': '¿Aproximadamente cuántos estudiantes por semestre ese año?' +
         '{count, plural, one {} other { Deje en blanco los libros que no usó.}}',

@@ -2,11 +2,11 @@ import React from 'react';
 import {useIntl} from 'react-intl';
 import BookSelector from '~/components/book-selector/book-selector';
 import BookUse from '~/components/book-use/book-use';
-import useUserContext from '~/contexts/user';
 import {captureEvent} from '~/helpers/posthog';
-import useReportYear, {schoolYearLabel, type ReportYear} from '~/helpers/school-year';
-import useAdoptions, {lastCounts, type Adoption} from '~/models/renewals';
+import {schoolYearLabel, type ReportYear} from '~/helpers/school-year';
+import {lastCounts, type Adoption} from '~/models/renewals';
 import type {SalesforceBook} from '~/helpers/books';
+import type {BookReport} from './use-book-report';
 
 const isAvailable = (book: SalesforceBook) => !book.comingSoon;
 
@@ -32,19 +32,14 @@ function useBookPrompt({baseYear, tense}: ReportYear) {
 
 // Which books, for which school year, and how many students: the same on every form that reports use
 export default function AdoptionQuestions({
-    selectedBooks,
-    toggleBook,
+    report: {uuid, adoptions, year, selectedBooks, droppedBooks, toggleBook},
     askHowUsing
 }: {
-    selectedBooks: SalesforceBook[];
-    toggleBook: (book: SalesforceBook) => void;
+    report: BookReport;
     askHowUsing?: boolean;
 }) {
     const {formatMessage} = useIntl();
-    const {uuid} = useUserContext();
-    const adoptions = useAdoptions(uuid);
-    const report = useReportYear();
-    const prompt = useBookPrompt(report);
+    const prompt = useBookPrompt(year);
     const counts = React.useMemo(
         () => adoptions && lastCounts(adoptions),
         [adoptions]
@@ -67,13 +62,15 @@ export default function AdoptionQuestions({
                 additionalInstructions={formatMessage({id: 'adoption.instructions'})}
                 includeFilter={isAvailable}
                 usedBooks={adoptions?.Books}
+                optional={droppedBooks.length > 0}
             />
             <BookUse
                 books={selectedBooks}
+                droppedBooks={droppedBooks}
                 removeBook={removeBook}
-                report={report}
+                report={year}
                 lastCounts={counts}
-                askYearBefore={shouldAskYearBefore(report, uuid, adoptions)}
+                askYearBefore={shouldAskYearBefore(year, uuid, adoptions)}
                 askHowUsing={askHowUsing}
             />
         </React.Fragment>

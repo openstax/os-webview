@@ -9,7 +9,7 @@ import ContactInfo from '~/components/contact-info/contact-info';
 import {useAfterSubmit} from '~/components/book-selector/after-form-submit';
 import {rememberSubmittedContact} from '~/models/submitted-contact';
 import {formConditions, submissionProperties} from '~/helpers/form-conditions';
-import {useSelectedBooks} from '~/components/book-selector/book-selector';
+import useBookReport from '~/components/adoption-questions/use-book-report';
 import AdoptionQuestions from '~/components/adoption-questions/adoption-questions';
 import {SalesforceBook} from '~/helpers/books';
 import useSalesforceContext from '~/contexts/salesforce';
@@ -22,20 +22,20 @@ import {assertDefined} from '~/helpers/data';
 import './adoption.scss';
 
 function BookPage({
-    selectedBooksRef
+    selectedBooksRef,
+    isAnsweredRef
 }: {
     selectedBooksRef: React.MutableRefObject<SalesforceBook[]>;
+    isAnsweredRef: React.MutableRefObject<boolean>;
 }) {
-    const [selectedBooks, toggleBook] = useSelectedBooks();
+    const report = useBookReport();
+    const {selectedBooks, isAnswered} = report;
 
     selectedBooksRef.current = selectedBooks;
+    isAnsweredRef.current = isAnswered;
     return (
         <React.Fragment>
-            <AdoptionQuestions
-                selectedBooks={selectedBooks}
-                toggleBook={toggleBook}
-                askHowUsing
-            />
+            <AdoptionQuestions report={report} askHowUsing />
             <input
                 type="hidden"
                 name="subject_interest"
@@ -104,6 +104,7 @@ function FacultyForm({
     onPageChange: (page: number) => void;
 }) {
     const selectedBooksRef = useRef<SalesforceBook[]>([]);
+    const isAnsweredRef = useRef(false);
     const conditionsRef = useRef<string[]>([]);
     const afterSubmit = useAfterSubmit(selectedBooksRef, 'adoption', conditionsRef);
     const {onSubmit, submitting, FormTarget} = useFormTarget(afterSubmit);
@@ -111,7 +112,7 @@ function FacultyForm({
     const {isLoggedIn} = useUserContext();
     const booksPage = isLoggedIn ? 1 : 2;
     const validatePage = useCallback(
-        (page: number) => page !== booksPage || selectedBooksRef.current.length > 0,
+        (page: number) => page !== booksPage || isAnsweredRef.current,
         [booksPage]
     );
 
@@ -147,7 +148,7 @@ function FacultyForm({
         </React.Fragment>
     );
 
-    const bookPage = <BookPage selectedBooksRef={selectedBooksRef} />;
+    const bookPage = <BookPage {...{selectedBooksRef, isAnsweredRef}} />;
 
     const pages = isLoggedIn
         ? [

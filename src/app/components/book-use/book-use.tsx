@@ -3,7 +3,7 @@ import {useIntl} from 'react-intl';
 import FormSelect from '~/components/form-select/form-select';
 import StudentCount from '~/components/student-count/student-count';
 import {adoptionOptions} from '~/contexts/salesforce';
-import adoptionJson from '~/helpers/adoption-json';
+import adoptionJson, {NOT_USING} from '~/helpers/adoption-json';
 import {schoolYearLabel, type ReportYear} from '~/helpers/school-year';
 import type {SalesforceBook} from '~/helpers/books';
 import './book-use.scss';
@@ -223,10 +223,24 @@ function reportedBooks(
     }));
 }
 
+function DroppedBooks({books}: {books: SalesforceBook[]}) {
+    const {formatMessage} = useIntl();
+
+    return (
+        <div className="hint" role="status">
+            {books.length > 0 && formatMessage(
+                {id: 'book-use.dropped'},
+                {books: books.map(({text}) => text).join(', ')}
+            )}
+        </div>
+    );
+}
+
 const noCounts = {};
 
 export default function BookUse({
     books,
+    droppedBooks,
     removeBook,
     report: {baseYear, tense},
     lastCounts = noCounts,
@@ -234,6 +248,7 @@ export default function BookUse({
     askHowUsing
 }: {
     books: SalesforceBook[];
+    droppedBooks: SalesforceBook[];
     removeBook: (book: SalesforceBook) => void;
     report: ReportYear;
     lastCounts?: Record<string, number | null>;
@@ -258,12 +273,19 @@ export default function BookUse({
         : [];
     const json = adoptionJson([
         ...reported(baseYear, {...lastCounts, ...counts}),
-        ...reportedBefore
+        ...reportedBefore,
+        ...droppedBooks.map(({value}) => ({
+            value,
+            baseYear,
+            students: null,
+            howUsing: NOT_USING
+        }))
     ]);
 
     return (
         <div className="book-use" ref={ref} tabIndex={-1}>
             <input type="hidden" name="adoption_json" value={json} />
+            <DroppedBooks books={droppedBooks} />
             {books.length > 0 && (
                 <React.Fragment>
                     <div className="hint">{formatMessage({id: 'book-use.hint'})}</div>
