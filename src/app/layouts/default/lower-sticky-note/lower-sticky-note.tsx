@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-    usePutAway,
+    PutAway,
     useBannerData,
     useFilteredBanners,
     useSelectedBanner,
@@ -27,15 +27,25 @@ function useBannerToShow() {
     return useSelectedBanner(candidates);
 }
 
+// The layout stays mounted from page to page, so what was closed is kept per banner.
+function useClosedBanners(bannerInfo: BannerInfo | null) {
+    const [closedKeys, setClosedKeys] = React.useState<string[]>([]);
+    const key = bannerInfo ? cookieKey(bannerInfo) : '';
+    const ClosePutAway = React.useCallback(() => {
+        const close = () => {
+            Cookies.set(key, 'true', {expires: 7});
+            setClosedKeys((keys) => [...keys, key]);
+        };
+
+        return <PutAway onClick={close} />;
+    }, [key]);
+
+    return [closedKeys.includes(key), ClosePutAway] as const;
+}
+
 export default function LowerStickyNote() {
     const bannerInfo = useBannerToShow();
-    const [closed, PutAway] = usePutAway();
-
-    React.useEffect(() => {
-        if (closed && bannerInfo) {
-            Cookies.set(cookieKey(bannerInfo), 'true', {expires: 7});
-        }
-    }, [closed, bannerInfo]);
+    const [closed, ClosePutAway] = useClosedBanners(bannerInfo);
 
     if (!bannerInfo || closed) {
         return null;
@@ -45,7 +55,7 @@ export default function LowerStickyNote() {
         <JITLoad
             importFn={() => import('./load-lsn-content.js')}
             bannerInfo={bannerInfo}
-            PutAway={PutAway as () => JSX.Element}
+            PutAway={ClosePutAway}
         />
     );
 }
