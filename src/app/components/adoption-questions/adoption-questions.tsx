@@ -3,6 +3,7 @@ import {useIntl} from 'react-intl';
 import BookSelector from '~/components/book-selector/book-selector';
 import BookUse from '~/components/book-use/book-use';
 import useUserContext from '~/contexts/user';
+import {captureEvent} from '~/helpers/posthog';
 import useReportYear, {schoolYearLabel, type ReportYear} from '~/helpers/school-year';
 import useAdoptions, {lastCounts, type Adoption} from '~/models/renewals';
 import type {SalesforceBook} from '~/helpers/books';
@@ -48,6 +49,13 @@ export default function AdoptionQuestions({
         () => adoptions && lastCounts(adoptions),
         [adoptions]
     );
+    const removeBook = React.useCallback(
+        (book: SalesforceBook) => {
+            captureEvent('book_selected', {'book_title': book.text, action: 'not_using'});
+            toggleBook(book);
+        },
+        [toggleBook]
+    );
 
     return (
         <React.Fragment>
@@ -62,6 +70,7 @@ export default function AdoptionQuestions({
             />
             <BookUse
                 books={selectedBooks}
+                removeBook={removeBook}
                 report={report}
                 lastCounts={counts}
                 askYearBefore={shouldAskYearBefore(report, uuid, adoptions)}

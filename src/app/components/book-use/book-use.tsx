@@ -150,8 +150,33 @@ function CurrentCount({tense, count, lastCount, setCount}: {
     );
 }
 
-function BookCard({book, tense, count, lastCount, setCount, setHowUsing}: {
+function NotUsing({tense, titleId, onClick}: {
+    tense: ReportYear['tense'];
+    titleId: string;
+    onClick: () => void;
+}) {
+    const {formatMessage} = useIntl();
+    const label = {
+        past: formatMessage({id: 'book-use.not-using.past'}),
+        current: formatMessage({id: 'book-use.not-using.current'}),
+        next: formatMessage({id: 'book-use.not-using.next'})
+    }[tense];
+
+    return (
+        <button
+            type="button"
+            className="not-using"
+            aria-describedby={titleId}
+            onClick={onClick}
+        >
+            {label}
+        </button>
+    );
+}
+
+function BookCard({book, removeBook, tense, count, lastCount, setCount, setHowUsing}: {
     book: SalesforceBook;
+    removeBook: (book: SalesforceBook) => void;
     tense: ReportYear['tense'];
     count?: string;
     lastCount?: number | null;
@@ -167,6 +192,7 @@ function BookCard({book, tense, count, lastCount, setCount, setHowUsing}: {
                     <img src={book.coverUrl} alt="" className="book-cover" />
                 )}
                 <span className="book-title" id={titleId}>{book.text}</span>
+                <NotUsing tense={tense} titleId={titleId} onClick={() => removeBook(book)} />
             </div>
             <div className="book-card-fields">
                 <CurrentCount
@@ -201,12 +227,14 @@ const noCounts = {};
 
 export default function BookUse({
     books,
+    removeBook,
     report: {baseYear, tense},
     lastCounts = noCounts,
     askYearBefore,
     askHowUsing
 }: {
     books: SalesforceBook[];
+    removeBook: (book: SalesforceBook) => void;
     report: ReportYear;
     lastCounts?: Record<string, number | null>;
     askYearBefore: boolean;
@@ -217,6 +245,12 @@ export default function BookUse({
     const [countsBefore, setCountBefore] = useAnswers();
     const [howUsing, setHowUsing] = useAnswers();
     const [usedBefore, setUsedBefore] = React.useState(false);
+    const ref = React.useRef<HTMLDivElement>(null);
+    const removeCard = (book: SalesforceBook) => {
+        // The focused button is about to disappear
+        ref.current?.focus({preventScroll: true});
+        removeBook(book);
+    };
     const reported = (year: number, countsThatYear: Counts) =>
         reportedBooks(books, year, countsThatYear, askHowUsing ? howUsing : undefined);
     const reportedBefore = askYearBefore && usedBefore
@@ -228,7 +262,7 @@ export default function BookUse({
     ]);
 
     return (
-        <div className="book-use">
+        <div className="book-use" ref={ref} tabIndex={-1}>
             <input type="hidden" name="adoption_json" value={json} />
             {books.length > 0 && (
                 <React.Fragment>
@@ -237,6 +271,7 @@ export default function BookUse({
                         <BookCard
                             key={book.value}
                             book={book}
+                            removeBook={removeCard}
                             tense={tense}
                             count={counts[book.value]}
                             lastCount={lastCounts[book.value]}

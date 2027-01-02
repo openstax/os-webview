@@ -121,6 +121,26 @@ describe('adoption-questions', () => {
         await user.click(await screen.findByRole('button', {name: /Remove Biology/}));
         expect(reported()).toEqual([['Precalc', 'English', 30, thisYear]]);
     });
+    it('leaves out a book marked as not in use', async () => {
+        loggedIn({Books: [{name: 'Biology', students: 50}, {name: 'Precalc', students: 30}]});
+        renderQuestions();
+        const biology = await screen.findByRole('group', {name: 'Biology 2e'});
+
+        await user.click(within(biology).getByRole('button', {name: 'I\'m not using this book'}));
+        expect(screen.queryByRole('group', {name: 'Biology 2e'})).toBeNull();
+        expect(reported()).toEqual([['Precalc', 'English', 30, thisYear]]);
+        expect(document.activeElement?.className).toBe('book-use');
+        await pick('Biology', 'Biology 2e');
+        expect(reported()).toHaveLength(2);
+    });
+    it.each([
+        [thisYear - 1, 'I didn\'t use this book'],
+        [thisYear + 1, 'I don\'t plan to use this book']
+    ])('words the not-using button for the year: %s', async (year, name) => {
+        renderQuestions({year});
+        await pick('Biology', 'Biology 2e');
+        screen.getByRole('button', {name});
+    });
     it('asks for a separate count for the year before', async () => {
         renderQuestions();
         await pick('Biology', 'Biology 2e');
