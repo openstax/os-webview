@@ -157,6 +157,8 @@ are accepted; any other version, a null, or a failed request is `error`. They re
   April to June. `?year=2027` in a link overrides that (last, this and next year only); renewal emails use it.
   The year before is asked for separately, with its own counts, and only when sfapi doesn't have it, because
   a new count replaces the one in Salesforce. Don't send one count for several years.
+  Every entry becomes a confirmed adoption in Salesforce, so "I'm not using this book" on a card leaves the
+  book out. Salesforce isn't told that it was dropped, and a form with no books left can't be submitted.
   `helpers/adoption-json.ts` writes `adoption_json`, one entry per book per year. `/interest` shares the
   book selector and `StudentCount`, but reports one total in `number_of_students`.
 - Logged-in visitors on the adoption and renewal forms see `src/app/components/school-on-file/` instead of a
