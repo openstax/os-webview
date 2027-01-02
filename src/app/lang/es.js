@@ -79,6 +79,7 @@ export default {
     'book-use.not-using.past': 'No usé este libro',
     'book-use.not-using.current': 'No estoy usando este libro',
     'book-use.not-using.next': 'No pienso usar este libro',
+    'book-use.dropped': 'Anotaremos que no usa: {books}. Si es un error, seleccione el libro de nuevo.',
     'book-use.year-before': 'También usé {count, plural, one {este libro} other {estos libros}} en {year}',
     'book-use.year-before-hint': '¿Aproximadamente cuántos estudiantes por semestre ese año?' +
         '{count, plural, one {} other { Deje en blanco los libros que no usó.}}',

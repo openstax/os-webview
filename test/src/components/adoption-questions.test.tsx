@@ -2,7 +2,7 @@ import React from 'react';
 import {render, screen, waitFor, within} from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import AdoptionQuestions from '~/components/adoption-questions/adoption-questions';
-import {useSelectedBooks} from '~/components/book-selector/book-selector';
+import useBookReport from '~/components/adoption-questions/use-book-report';
 import {LanguageContextProvider} from '~/contexts/language';
 import {currentBaseYear, schoolYearLabel} from '~/helpers/school-year';
 import MemoryRouter from '~/../../test/helpers/future-memory-router';
@@ -16,21 +16,13 @@ function reported() {
     const json = document.querySelector<HTMLInputElement>('[name="adoption_json"]')!.value;
 
     return JSON.parse(json).Books.map(
-        ({name, language, students, baseYear}: Record<string, unknown>) =>
-            [name, language, students, Number(baseYear)]
+        ({name, language, students, baseYear, howUsing}: Record<string, unknown>) =>
+            [name, language, students, Number(baseYear), ...(howUsing === 'Not using' ? [howUsing] : [])]
     );
 }
 
 function Questions({askHowUsing}: {askHowUsing?: boolean}) {
-    const [selectedBooks, toggleBook] = useSelectedBooks();
-
-    return (
-        <AdoptionQuestions
-            selectedBooks={selectedBooks}
-            toggleBook={toggleBook}
-            askHowUsing={askHowUsing}
-        />
-    );
+    return <AdoptionQuestions report={useBookReport()} askHowUsing={askHowUsing} />;
 }
 
 function renderQuestions({year = thisYear, askHowUsing = false} = {}) {
@@ -119,19 +111,45 @@ describe('adoption-questions', () => {
         loggedIn({Books: [{name: 'Biology', students: 50}, {name: 'Precalc', students: 30}]});
         renderQuestions();
         await user.click(await screen.findByRole('button', {name: /Remove Biology/}));
-        expect(reported()).toEqual([['Precalc', 'English', 30, thisYear]]);
+        expect(reported()).toEqual([
+            ['Precalc', 'English', 30, thisYear],
+            ['Biology', 'English', null, thisYear, 'Not using']
+        ]);
     });
-    it('leaves out a book marked as not in use', async () => {
+    it('reports a book on file as not in use until it is picked again', async () => {
         loggedIn({Books: [{name: 'Biology', students: 50}, {name: 'Precalc', students: 30}]});
         renderQuestions();
         const biology = await screen.findByRole('group', {name: 'Biology 2e'});
 
         await user.click(within(biology).getByRole('button', {name: 'I\'m not using this book'}));
         expect(screen.queryByRole('group', {name: 'Biology 2e'})).toBeNull();
-        expect(reported()).toEqual([['Precalc', 'English', 30, thisYear]]);
+        expect(reported()).toEqual([
+            ['Precalc', 'English', 30, thisYear],
+            ['Biology', 'English', null, thisYear, 'Not using']
+        ]);
+        screen.getByText(/not using: Biology 2e\./);
         expect(document.activeElement?.className).toBe('book-use');
         await pick('Biology', 'Biology 2e');
+        expect(reported()).toEqual([
+            ['Precalc', 'English', 30, thisYear],
+            ['Biology', 'English', 50, thisYear]
+        ]);
+        expect(screen.queryByText(/not using: /)).toBeNull();
+        await user.click(screen.getByRole('button', {name: /Remove Biology/}));
         expect(reported()).toHaveLength(2);
+    });
+    it('does not report a book that was only picked by mistake', async () => {
+        loggedIn({Books: [{name: 'Precalc', students: 30}]});
+        renderQuestions();
+        await pick('Biology', 'Biology 2e');
+        await user.click(screen.getByRole('button', {name: /Remove Biology/}));
+        expect(reported()).toEqual([['Precalc', 'English', 30, thisYear]]);
+    });
+    it('does not report a book dropped from a past year', async () => {
+        loggedIn({Books: [{name: 'Biology', students: 50}]});
+        renderQuestions({year: thisYear - 1});
+        await user.click(await screen.findByRole('button', {name: /Remove Biology/}));
+        expect(reported()).toEqual([]);
     });
     it.each([
         [thisYear - 1, 'I didn\'t use this book'],

@@ -3,7 +3,7 @@ import {useLocation} from 'react-router-dom';
 import linkHelper from '~/helpers/link';
 import useUserContext from '~/contexts/user';
 import AdoptionQuestions from '~/components/adoption-questions/adoption-questions';
-import {useSelectedBooks} from '~/components/book-selector/book-selector';
+import useBookReport from '~/components/adoption-questions/use-book-report';
 import MultiPageForm from '~/components/multi-page-form/multi-page-form';
 import RenewalFields from '~/components/renewal-fields/renewal-fields';
 import SchoolOnFile from '~/components/school-on-file/school-on-file';
@@ -34,14 +34,15 @@ function submitForm(form: HTMLFormElement) {
 function TheForm() {
     const {userStatus} = useUserContext();
     const {firstName, lastName, email, school, requestedSchool, uuid} = userStatus;
-    const [selectedBooks, toggleBook] = useSelectedBooks();
+    const report = useBookReport();
+    const {selectedBooks, isAnswered} = report;
     const {search} = useLocation();
     const params = new window.URLSearchParams(search);
     const returnTo = params.get('returnTo');
     const settings = (window as WindowWithSettings).SETTINGS;
     const validatePage = React.useCallback(
-        () => selectedBooks.length > 0,
-        [selectedBooks]
+        () => isAnswered,
+        [isAnswered]
     );
 
     return (
@@ -76,10 +77,7 @@ function TheForm() {
                         <input type="hidden" name="school" value={school} />
                         <SchoolOnFile school={school} requestedSchool={requestedSchool} />
                     </div>
-                    <AdoptionQuestions
-                        selectedBooks={selectedBooks}
-                        toggleBook={toggleBook}
-                    />
+                    <AdoptionQuestions report={report} />
                 </React.Fragment>
             ]}
         </MultiPageForm>

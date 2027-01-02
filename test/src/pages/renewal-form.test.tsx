@@ -114,6 +114,37 @@ describe('renewal-form', () => {
         expect(submit).not.toHaveBeenCalled();
         submit.mockRestore();
     });
+    it('submits when every book on file was dropped', async () => {
+        // @ts-expect-error missing properties
+        jest.spyOn(UUC, 'default').mockReturnValue(userContextDefault);
+        jest.spyOn(UA, 'default').mockReturnValue({Books: [{name: 'Biology', students: 12}]});
+        const submit = jest.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => undefined);
+
+        render(<Component />);
+        await user.click(await screen.findByRole('button', {name: /not using this book|plan to use this book/}));
+        expect(screen.queryByText('Please select at least one book')).toBeNull();
+        await user.click(screen.getByRole('button', {name: 'Submit'}));
+        expect(submit).toHaveBeenCalledTimes(1);
+        submit.mockRestore();
+    });
+    it('keeps a book when one of its two editions is dropped', async () => {
+        // @ts-expect-error missing properties
+        jest.spyOn(UUC, 'default').mockReturnValue(userContextDefault);
+        jest.spyOn(UA, 'default').mockReturnValue({
+            Books: [{name: 'Precalc', students: 30, languages: ['English', 'Spanish']}]
+        });
+        const names = () => JSON.parse(
+            document.querySelector<HTMLInputElement>('[name="adoption_json"]')!.value
+        ).Books.map(({language, howUsing}: Record<string, string>) => [language, howUsing]);
+
+        render(<Component />);
+        const [first] = await screen.findAllByRole('button', {name: /^Remove /});
+
+        await user.click(first);
+        expect(names()).toEqual([[expect.any(String), undefined]]);
+        await user.click(screen.getByRole('button', {name: /^Remove /}));
+        expect(names()).toEqual([[expect.any(String), 'Not using']]);
+    });
     describe('editions used last year', () => {
         async function submittedBooks(Books: UA.Adoption['Books']) {
             // @ts-expect-error missing properties
