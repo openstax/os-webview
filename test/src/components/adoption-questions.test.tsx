@@ -121,20 +121,20 @@ describe('adoption-questions', () => {
         renderQuestions();
         const biology = await screen.findByRole('group', {name: 'Biology 2e'});
 
-        await user.click(within(biology).getByRole('button', {name: 'I\'m not using this book'}));
+        await user.click(within(biology).getByRole('button', {name: 'I no longer use this book'}));
         expect(screen.queryByRole('group', {name: 'Biology 2e'})).toBeNull();
         expect(reported()).toEqual([
             ['Precalc', 'English', 30, thisYear],
             ['Biology', 'English', null, thisYear, 'Not using']
         ]);
-        screen.getByText(/not using: Biology 2e\./);
+        screen.getByText(/no longer use: Biology 2e\./);
         expect(document.activeElement?.className).toBe('book-use');
         await pick('Biology', 'Biology 2e');
         expect(reported()).toEqual([
             ['Precalc', 'English', 30, thisYear],
             ['Biology', 'English', 50, thisYear]
         ]);
-        expect(screen.queryByText(/not using: /)).toBeNull();
+        expect(screen.queryByText(/no longer use: /)).toBeNull();
         await user.click(screen.getByRole('button', {name: /Remove Biology/}));
         expect(reported()).toHaveLength(2);
     });
@@ -153,7 +153,7 @@ describe('adoption-questions', () => {
     });
     it.each([
         [thisYear - 1, 'I didn\'t use this book'],
-        [thisYear + 1, 'I don\'t plan to use this book']
+        [thisYear + 1, 'I won\'t be using this book anymore']
     ])('words the not-using button for the year: %s', async (year, name) => {
         renderQuestions({year});
         await pick('Biology', 'Biology 2e');

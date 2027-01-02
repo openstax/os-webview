@@ -121,7 +121,7 @@ describe('renewal-form', () => {
         const submit = jest.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => undefined);
 
         render(<Component />);
-        await user.click(await screen.findByRole('button', {name: /not using this book|plan to use this book/}));
+        await user.click(await screen.findByRole('button', {name: /no longer use this book|using this book anymore/}));
         expect(screen.queryByText('Please select at least one book')).toBeNull();
         await user.click(screen.getByRole('button', {name: 'Submit'}));
         expect(submit).toHaveBeenCalledTimes(1);

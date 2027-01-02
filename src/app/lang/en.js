@@ -77,9 +77,9 @@ export default {
     'book-use.students.next': 'About how many students do you expect per semester?',
     'book-use.last-count': 'This is the number from your last report. Change it if it\'s different now.',
     'book-use.not-using.past': 'I didn\'t use this book',
-    'book-use.not-using.current': 'I\'m not using this book',
-    'book-use.not-using.next': 'I don\'t plan to use this book',
-    'book-use.dropped': 'We\'ll note that you\'re not using: {books}. If that\'s a mistake, select the book again.',
+    'book-use.not-using.current': 'I no longer use this book',
+    'book-use.not-using.next': 'I won\'t be using this book anymore',
+    'book-use.dropped': 'We\'ll record that you no longer use: {books}. If that\'s a mistake, select the book again.',
     'book-use.year-before': 'I also used {count, plural, one {this book} other {these books}} in {year}',
     'book-use.year-before-hint': 'About how many students per semester that year?' +
         '{count, plural, one {} other { Leave a book blank if you didn\'\'t use it.}}',
